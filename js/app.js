@@ -27,7 +27,7 @@ const store = { get(k, d) { try { const v = localStorage.getItem('nbn.' + k); re
   list(k, ok) { const v = this.get(k, []); return Array.isArray(v) ? v.filter(ok) : []; } };
 const isName = x => typeof x === 'string';
 let lang = store.get('lang', 'ja'); if (!LANGS.some(l => l[0] === lang)) lang = 'ja';
-let D, shops, stack = [{ p: 'home' }], furi = !!store.get('furi', true), large = store.get('large', false) === true, place = null, locating = false, locFail = false;
+let D, shops, stack = [{ p: 'home' }], furi = !!store.get('furi', true), place = null, locating = false, locFail = false;
 let favs = [], marks = [], alarms = store.list('alarms', a => a && a.id > 0 && a.time > 0 && a.end > 0 && isName(a.stop) && isName(a.t)), ride = null;
 // 今の時刻。スマホの時計が よその国の時間でも、日本の時刻にする
 const now = () => { const d = window.__now ? new Date(window.__now) : new Date(), z = d.getTimezoneOffset() + 540; return z ? new Date(d.getTime() + z * 60000) : d; };
@@ -177,7 +177,7 @@ const pages = {
     ${C.expired(now()) ? `<p class="none">${J('この{時刻表|じこくひょう}は {古|ふる}くなっています。アプリを {新|あたら}しくしてください。')}</p>` : ''}
     <nav class="menu">${btn('near', icon('near') + `<span>${J('{近|ちか}くの<br>バス{停|てい}')}</span>`)}${btn('marks', icon('fav') + `<span>${J('お{気|き}に{入|い}りの<br>バス{停|てい}')}</span>`)}${btn('shops', icon('shop') + `<span>${J('まわりの<br>お{店|みせ}')}</span>`)}${btn('tickets', icon('tick') + `<span>${J('おトクな<br>きっぷ')}</span>`)}
     ${btn('routes', icon('bus') + `<span>${J('すべての{便名|びんめい}')}</span>`, 'wide')}</nav>
-    <div class="foot">${btn('terminals', J('{名古屋駅|なごやえき}・{栄|さかえ} バスターミナル').replace('バスターミナル', '<span class="nw">バスターミナル</span>'))}${btn('settings', J('{設定|せってい}'))}${btn('about', J('このアプリについて'))}</div>`;
+    <div class="foot">${btn('terminals', J('{名古屋駅|なごやえき}・{栄|さかえ} バスターミナル').replace('バスターミナル', '<span class="nw">バスターミナル</span>'))}${isJa() ? btn('settings', J('{設定|せってい}')) : ''}${btn('about', J('このアプリについて'))}</div>`;
   },
   near(v) {
     if (!place && !locating && !locFail) locate();
@@ -294,7 +294,7 @@ const pages = {
     ${T.tip ? `<p>${J(T.tip)}</p>` : ''}<p>${J(T.out)}</p>${btn('stop', J(T.next), 'go', `data-v="${byName(T.n)}"`)}<div style="height:12px"></div><a class="btn" target="_blank" rel="noopener" href="${Native.mapUrl(...T.at, P(T.t))}">${J('{地図|ちず}アプリで ひらく')}</a>`;
   },
   settings() {
-    return back() + title('{設定|せってい}', 'wink') + `<h2>${J('{文字|もじ}の {大|おお}きさ')}</h2><div class="row">${btn('size', J('ふつう'), large ? '' : 'on', `data-v="" aria-pressed="${!large}"`)}${btn('size', `<span style="font-size:1.2em">${J('{大|おお}きい')}</span>`, large ? 'on' : '', `data-v="1" aria-pressed="${large}"`)}</div>${isJa() ? `<h2>ふりがな</h2><div class="row">${btn('furi', 'つける', furi ? 'on' : '', `data-v="1" aria-pressed="${furi}"`)}${btn('furi', J('{消|け}す'), furi ? '' : 'on', `data-v="" aria-pressed="${!furi}"`)}</div>` : ''}
+    return back() + title('{設定|せってい}', 'wink') + `${isJa() ? `<h2>ふりがな</h2><div class="row">${btn('furi', 'つける', furi ? 'on' : '', `data-v="1" aria-pressed="${furi}"`)}${btn('furi', J('{消|け}す'), furi ? '' : 'on', `data-v="" aria-pressed="${!furi}"`)}</div>` : ''}
     ${isJa() && canTalk() ? `<h2>${J('{声|こえ}')}</h2><div class="row">${[['std', 'ふつうの {日本語|にほんご}'], ['nagoya', '{名古屋弁|なごやべん}の おばちゃん']].map(([k, n]) => btn('voice', icon('ear') + `<span>${J2(n)}</span>`, 'ear' + (voice === k ? ' on' : ''), `data-v="${k}" aria-pressed="${voice === k}"`)).join('')}</div>` : ''}`;
   },
   tips(v) {
@@ -351,10 +351,10 @@ const NOCHEER = ['tips', 'langs', 'time', 'paper', 'routes', 'group', 'route']; 
 let lastHtml = '';
 // quiet = 時間がたったときの書き直し。中身が同じなら さわらない（読み上げの とちゅうで 場所が消えないように）
 function render(focus, quiet) {
-  const v = cur(); document.body.classList.toggle('nofuri', !furi); document.body.classList.toggle('large', large); document.documentElement.lang = LANGS.find(l => l[0] === lang)[2];
+  const v = cur(); document.body.classList.toggle('nofuri', !furi); document.documentElement.lang = LANGS.find(l => l[0] === lang)[2];
   const f = document.activeElement, id = f && f.id, val = id && f.value, sel = id && f.selectionStart;
   const at = f && app.contains(f) && !id ? { h: f.tagName === 'H1', ...f.dataset } : null; // いま読んでいる所
-  const page = pages[v.p](v), html = page + (Native.isSite || NOCHEER.includes(v.p) ? '' : `<div class="cheer">${btn('tips', icon('heart') + `<span>${J('{応援|おうえん}')}</span>`, 'ear')}</div>`) + (FOOT[v.p] && !page.includes('class="body') ? `<div class="foot">${pic(FOOT[v.p])}</div>` : '');
+  const page = pages[v.p](v), html = page + (Native.isSite || NOCHEER.includes(v.p) ? '' : `<div class="cheer">${btn('tips', icon('heart') + `<span>${J('{応援|おうえん}')}</span>`, 'ear')}</div>`) + (v.p === 'home' ? '' : `<nav class="ends2">${btn('back', J('← もどる'))}${btn('top', icon('home') + `<span>${J('トップに もどる')}</span>`)}</nav>`) + (FOOT[v.p] && !page.includes('class="body') ? `<div class="foot">${pic(FOOT[v.p])}</div>` : '');
   if (quiet && html === lastHtml) return bar();
   app.innerHTML = lastHtml = html;
   if (focus) { const h = app.querySelector('h1'); h && h.focus({ preventScroll: true }); }
@@ -364,6 +364,7 @@ function render(focus, quiet) {
 }
 function go(p, o = {}) { Native.unhear(); cur().y = scrollY; stack.push({ p, ...o }); render(true); scrollTo(0, 0); }
 function goBack() { Native.hush(); Native.unhear(); if ($('#alert').hidden === false) return closeAlert(); if (stack.length > 1) stack.pop(); render(true); scrollTo(0, cur().y || 0); }
+function goTop() { Native.hush(); Native.unhear(); $('#alert').hidden = true; stack = [{ p: 'home' }]; render(true); scrollTo(0, 0); }
 const inPlace = f => { f(cur()); render(); };
 function results(e) {
   const v = cur(), box = $('#' + e.id + '-r'); if (!box) return; v.q = e.id === 'q-place' ? v.q : e.value;
@@ -407,7 +408,7 @@ const act = {
     hearing = id; show();
     try { l = await Native.hear(hint); } catch (x) { err = x.message; }
     hearing = ''; show(); if (cur() !== page) return;
-    if (err) return showAlert(err === 'denied' ? 'マイクが {使|つか}えません' : '{聞|き}きとれませんでした', J(err === 'denied' ? 'キーボードの マイクの しるしを {押|お}しても、{声|こえ}で {入|い}れられます。' : 'もういちど、バス{停|てい}の{名前|なまえ}だけを ゆっくり {話|はな}してください。'), '', err === 'denied' ? 'cry' : 'b-think');
+    if (err) return showAlert(err === 'denied' ? 'マイクが {使|つか}えません' : '{聞|き}きとれませんでした', J(err === 'denied' ? 'キーボードの マイクの しるしを {押|お}しても、{声|こえ}で {入|い}れられます。' : 'もういちど、バス{停|てい}の{名前|なまえ}だけを ゆっくり {話|はな}してください。'), err === 'denied' ? '' : btn('again', icon('mic') + `<span>${J('もういちど {話|はな}す')}</span>`, 'ear', `data-v="${id}"`), err === 'denied' ? 'cry' : 'b-think');
     const q = heard(l, among); if (id === 'q-top') { page.heard = q; render(); return scrollTo(0, 0); }
     const box = $('#' + id); box.value = q; results(box); if (id !== 'q-place') page.q = q; $(`#${id}-r`).scrollIntoView({ block: 'nearest' });
   },
@@ -422,7 +423,8 @@ const act = {
     else if (r === 'wait') showAlert('{確認|かくにん}を {待|ま}っています', J('{許可|きょか}が {出|で}ると、チップが {届|とど}きます。'));
     else if (r === 'fail') showAlert('チップが できませんでした', J('お{金|かね}は かかっていないか、App Storeなどの {購入|こうにゅう}の {記録|きろく}で たしかめてください。'), '', 'cry');
   },
-  retry: () => location.reload(), back: goBack, near: () => go('near'), favs: () => go('favs'), shops: () => go('shops'), tickets: () => go('tickets'), routes: () => go('routes'), group(e) { const l = routeGroups()[e.v]; l.length > 1 ? go('group', { id: e.v }) : go('route', { id: l[0] }); }, terminals: () => go('terminals'), terminal: e => go('terminal', { id: e.v }), settings: () => go('settings'), about: () => go('about'), privacy: () => go('privacy'),
+  retry: () => location.reload(), back: goBack, top: goTop,
+  again(e) { $('#alert').hidden = true; act.mic(e); }, near: () => go('near'), favs: () => go('favs'), shops: () => go('shops'), tickets: () => go('tickets'), routes: () => go('routes'), group(e) { const l = routeGroups()[e.v]; l.length > 1 ? go('group', { id: e.v }) : go('route', { id: l[0] }); }, terminals: () => go('terminals'), terminal: e => go('terminal', { id: e.v }), settings: () => go('settings'), about: () => go('about'), privacy: () => go('privacy'),
   stop: e => go('stop', { id: +e.v }), route: e => go('route', { id: +e.v }), paper: e => go('paper', { id: +e.v }), time: e => go('time', { id: +e.v, key: e.k }),
   // 路線の画面から: その便の時刻表をすぐ出す。終点（乗れない所）は、そこから出る便の一覧
   rstop(e) { const l = C.lines(+e.v).filter(l => l.route === +e.r && l.head === +e.h), x = l.find(l => l.pole === +e.p) || l[0]; x ? go('time', { id: +e.v, key: x.key }) : go('paper', { id: +e.v, end: 1 }); },
@@ -440,7 +442,6 @@ const act = {
   head: (e) => inPlace(v => { v.head = v.head === +e.v ? null : +e.v; v.sel = v.line = null; }), pick: e => inPlace(v => v.sel = e.v),
   rhead: e => inPlace(v => { v.head = v.head === +e.v ? null : +e.v; v.way = 0; }), way: e => inPlace(v => v.way = +e.v), kind: e => inPlace(v => v.k = +e.v),
   lang: () => go('langs'), setlang(e) { lang = e.v; store.set('lang', lang); if (isJa()) { voice = lang === 'nagoya' ? 'nagoya' : 'std'; store.set('voice', voice); } Native.hush(); goBack(); if (ride && !ride.done) startRide(); },
-  size(e) { large = !!e.v; store.set('large', large); render(); },
   furi(e) { furi = !!e.v; store.set('furi', furi); render(); },
   print(e) { $('#print').innerHTML = `<style>${pcss}</style>` + sheet(+e.v, e.k); Native.print(D.stops[+e.v][0] + ' 時刻表', `<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><style>${pcss}</style>${sheet(+e.v, e.k)}</html>`); }, save: e => save(+e.v),
   async alarm(e) {
@@ -490,7 +491,10 @@ function bar() {
   Native.awake(!!(ride || alarms.length));
   if ($('#bar').innerHTML !== h) $('#bar').innerHTML = h;
 }
-function showAlert(t, b, extra = '', img = '') { const a = $('#alert'); a.innerHTML = `${img ? pic(img) : ''}<h2 id="alert-t">${J(t)}</h2>${b ? `<p>${b}</p>` : ''}${extra}${btn('closealert', J('わかった'))}`; a.hidden = false; a.querySelector('[data-a=closealert]').focus(); }
+function showAlert(t, b, extra = '', img = '', big = false) {
+  const a = $('#alert'); a.className = big ? '' : 'mini';
+  a.innerHTML = `<div class="box">${img ? pic(img) : ''}<h2 id="alert-t">${J(t)}</h2>${b ? `<p>${b}</p>` : ''}${extra}${btn('closealert', J(big ? 'わかった' : '← もどる'))}</div>`; a.hidden = false; a.querySelector('button').focus();
+}
 function closeAlert() { $('#alert').hidden = true; if (ride && ride.done) stopRide(); render(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act[b.dataset.a](b.dataset); });
 document.addEventListener('input', e => { if (/^q-/.test(e.target.id)) results(e.target); });
@@ -506,9 +510,9 @@ function tick() { const m = C.hhmm(now().getHours() * 60 + now().getMinutes()); 
   // 名前でおぼえておく（ダイヤ改正で番号が変わっても、お気に入りが残るように）
   favs = store.list('favs', isName).map(byName).filter(i => i >= 0).slice(0, MAX); marks = store.list('marks', isName).map(byName).filter(i => i >= 0).slice(0, MARKS);
   await Native.init({ back: goBack, alert(t, body) {
-    if (ride && t === ride.title) { ride.done = true; Native.untrack(); showAlert('つぎで\n{降|お}りるよ', stopN(ride.stop), canTalk() ? btn('talkride', icon('ear') + `<span>${J('{声|こえ}で {聞|き}く')}</span>`, 'ear') : '', 'c-point'); }
-    else if (ride && t === ride.soft) { ride.softDone = true; saveRide(); showAlert('そろそろ\n{降|お}ります', `${stopN(ride.stop)}<br><small>${J('{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせています。{外|そと}や バスの {放送|ほうそう}で たしかめてください。')}</small>`, '', 'c-point'); }
-    else { const a = alarms.find(x => body.startsWith(x.stop)); showAlert('まもなく\nバスが{来|き}ます', a ? stopN(byName(a.stop)) + '　' + esc(a.t) : '', '', 'c-driver'); }
+    if (ride && t === ride.title) { ride.done = true; Native.untrack(); showAlert('つぎで\n{降|お}りるよ', stopN(ride.stop), canTalk() ? btn('talkride', icon('ear') + `<span>${J('{声|こえ}で {聞|き}く')}</span>`, 'ear') : '', 'c-point', true); }
+    else if (ride && t === ride.soft) { ride.softDone = true; saveRide(); showAlert('そろそろ\n{降|お}ります', `${stopN(ride.stop)}<br><small>${J('{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせています。{外|そと}や バスの {放送|ほうそう}で たしかめてください。')}</small>`, '', 'c-point', true); }
+    else { const a = alarms.find(x => body.startsWith(x.stop)); showAlert('まもなく\nバスが{来|き}ます', a ? stopN(byName(a.stop)) + '　' + esc(a.t) : '', '', 'c-driver', true); }
   } });
   alarms = alarms.filter(a => a.time > Date.now()); alarms.forEach(a => armAlarm(a));
   const r = store.get('ride', null);

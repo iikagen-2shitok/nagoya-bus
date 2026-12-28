@@ -304,9 +304,8 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 %1 が 近いかもしれません。外や 放送で たしかめてください。|%1 may be near. Please check outside or listen to the announcements.|%1 정류장이 가까울 수 있습니다. 밖이나 안내 방송으로 확인해 주세요.|可能快到 %1 了。请看窗外或听广播确认。|可能快到 %1 了。請看窗外或聽廣播確認。
 時刻表の 時間で 知らせています。外や バスの 放送で たしかめてください。|This alert follows the timetable. Please check outside or listen to the bus announcements.|시간표 시각에 맞춘 알림입니다. 밖이나 버스 안내 방송으로 확인해 주세요.|此提醒依据时刻表。请看窗外或听车内广播确认。|此提醒依據時刻表。請看窗外或聽車內廣播確認。
 最後に 直した日|Last updated|마지막 수정일|最后更新日期|最後更新日期
-文字の 大きさ|Text size|글자 크기|文字大小|文字大小
-ふつう|Normal|보통|标准|標準
-大きい|Large|크게|大|大
+トップに もどる|Top page|처음 화면으로|返回首页|返回首頁
+もういちど 話す|Speak again|다시 말하기|再说一次|再說一次
 ことば|Language|언어|语言|語言`;
 const I18N = (() => {
   const t = { en: {}, ko: {}, zhs: {}, zht: {} };

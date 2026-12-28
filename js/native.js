@@ -52,7 +52,7 @@ const Native = (() => {
     if (P.App) P.App.addListener('backButton', cb.back);
   }
   // 声。アプリ（Android）では TextToSpeech、そのほかは スマホに入っている声
-  const synth = window.speechSynthesis; let turn = 0;
+  const synth = window.speechSynthesis; let turn = 0, saying = [];
   if (synth) synth.getVoices();
   const canSpeak = () => !!((isApp && P.TextToSpeech) || (synth && window.SpeechSynthesisUtterance));
   function hush() { turn++; try { isApp && P.TextToSpeech ? P.TextToSpeech.stop() : synth && synth.cancel(); } catch (e) {} }
@@ -69,37 +69,50 @@ const Native = (() => {
   }
   // parts = [{ text, lang }] を順番に話す。とちゅうで hush すると止まる
   async function speak(parts, { pitch, rate }) {
-    hush(); const me = ++turn;
+    const talking = !!(synth && (synth.speaking || synth.pending)); hush(); const me = ++turn;
     if (isApp && P.TextToSpeech) { for (const { text, lang } of parts) { if (me !== turn) return; try { await P.TextToSpeech.speak({ text, lang, pitch, rate, category: 'playback' }); } catch (e) {} } return; }
-    parts.forEach(({ text, lang }) => { const u = new SpeechSynthesisUtterance(text); u.voice = pickVoice(lang); u.lang = u.voice ? u.voice.lang.replace('_', '-') : lang; u.pitch = pitch; u.rate = rate; synth.speak(u); });
+    // 止めてすぐ話すと、iPhone・iPad では 声が出ないことがある。少し待つ。saying は、話しおわる前に 消えないように
+    const go = () => { if (me !== turn) return; saying = []; if (synth.paused) synth.resume();
+      parts.forEach(({ text, lang }) => { const u = new SpeechSynthesisUtterance(text); u.voice = pickVoice(lang); u.lang = u.voice ? u.voice.lang.replace('_', '-') : lang; u.pitch = pitch; u.rate = rate; saying.push(u); synth.speak(u); }); };
+    talking ? setTimeout(go, 200) : go();
   }
   // 声で入れる。アプリでは SpeechRecognition プラグイン（iOS は Info.plist に マイクと音声認識の説明が必要）、ブラウザでは内蔵のもの。
   // 話しおわって 1.5秒 しずかになったら終わり。返すのは、聞こえた文字の候補。だめなときは 'denied' か 'none' で失敗
-  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition; let endHear = null;
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition; let endHear = null, busy = null;
   const canHear = () => !!((isApp && P.SpeechRecognition) || (!isApp && Rec));
   const unhear = () => { if (endHear) endHear(); };
   async function hear(hints) {
     unhear(); hush(); const R = isApp ? P.SpeechRecognition : null;
     if (R) { let r; try { r = await R.requestPermissions(); } catch (e) {} if (!r || r.speechRecognition !== 'granted') throw new Error('denied'); }
+    if (busy) await busy; // 前の聞きとりが 終わりきるまで待つ（すぐ始めると、iPhone・iPad では止まってしまう）
     return new Promise((ok, ng) => {
-      let got = [], quiet, over = false, rec; const subs = [];
+      let got = [], quiet, limit, again, over = false, rec = null, tries = 0; const subs = [];
+      const away = () => { if (document.visibilityState === 'hidden') end(); };
       const end = err => {
-        if (over) return; over = true; endHear = null; clearTimeout(quiet); clearTimeout(limit);
-        try { R ? Promise.resolve(R.stop()).catch(() => {}) : rec && rec.abort(); } catch (e) {}
+        if (over) return; over = true; endHear = null; clearTimeout(quiet); clearTimeout(limit); clearTimeout(again); document.removeEventListener('visibilitychange', away);
+        try { if (R) Promise.resolve(R.stop()).catch(() => {}); else if (rec) { const r = rec; r.onresult = r.onerror = r.onstart = null; if (!r.ended) { const w = busy = new Promise(f => { r.onend = f; setTimeout(f, 700); }).then(() => { if (busy === w) busy = null; }); r.abort(); } } } catch (e) {}
         subs.forEach(s => Promise.resolve(s).then(x => x && x.remove()).catch(() => {}));
         got.length ? ok(got) : ng(new Error(err || 'none'));
       };
-      const limit = setTimeout(end, 10000), take = l => { if (over || !l || !l.length) return; got = l.filter(Boolean); clearTimeout(quiet); quiet = setTimeout(end, 1500); };
-      endHear = () => end();
+      // 時間を数えるのは、マイクが動きだしてから（はじめての「許可しますか」を 読んでいる間は 数えない）
+      const from = ms => { clearTimeout(limit); limit = setTimeout(end, ms); };
+      const take = l => { if (over || !l) return; l = l.filter(Boolean); if (!l.length) return; got = l; clearTimeout(quiet); quiet = setTimeout(end, 1500); };
+      endHear = () => end(); document.addEventListener('visibilitychange', away);
       if (R) {
-        subs.push(R.addListener('partialResults', e => take(e.matches)));
+        from(10000); subs.push(R.addListener('partialResults', e => take(e.matches)));
         R.start({ language: 'ja-JP', maxResults: 5, partialResults: true, popup: false, contextualStrings: hints }).then(r => take(r && r.matches), () => end('none'));
-      } else {
-        rec = new Rec(); rec.lang = 'ja-JP'; rec.interimResults = true; rec.maxAlternatives = 5;
-        rec.onresult = e => { const r = e.results[e.results.length - 1]; take([...r].map(x => x.transcript)); if (r.isFinal) end(); };
-        rec.onerror = e => end(/not-allowed|service-not-allowed|audio-capture/.test(e.error) ? 'denied' : 'none'); rec.onend = () => end();
-        try { rec.start(); } catch (e) { end('denied'); }
+        return;
       }
+      const go = () => {
+        if (over) return; const r = rec = new Rec(), t0 = Date.now(); let began = 0; tries++;
+        r.lang = 'ja-JP'; r.interimResults = true; r.maxAlternatives = 5; from(60000);
+        r.onstart = () => { began = Date.now(); from(10000); };
+        r.onresult = e => { const all = [...e.results], z = all[all.length - 1], join = all.length > 1 ? [all.map(x => x[0].transcript).join('')] : []; take([...join, ...[...z].map(x => x.transcript)]); if (z.isFinal && got.length) end(); };
+        r.onerror = e => { if (/not-allowed|audio-capture/.test(e.error)) end('denied'); }; // ほかは onend で
+        r.onend = () => { r.ended = true; if (over || r !== rec) return; if (!got.length && tries < 3 && Date.now() - (began || t0) < 2500) again = setTimeout(go, 300); else end(); }; // 始まってすぐ止まったときは、自分で やりなおす
+        try { r.start(); } catch (e) { r.ended = true; if (tries < 3) again = setTimeout(go, 400); else end('none'); }
+      };
+      go();
     });
   }
   // 画面を消さない（ブラウザでは、画面が消えると お知らせが止まるため）
