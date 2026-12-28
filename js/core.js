@@ -1,0 +1,177 @@
+// 時刻表の計算。画面には さわらない（テストしやすくするため）。
+'use strict';
+const Core = (() => {
+  let D, at = [], polesOf = [], cum = [];
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+  const addDay = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+  function load(data) {
+    D = data; at = D.stops.map(() => []); polesOf = D.stops.map(() => []); cum = [];
+    D.poles.forEach((p, i) => polesOf[p[0]].push(i));
+    // 乗れるところだけ。終点と、終点と同じ名前のバス停しか残っていないところは のぞく
+    D.pats.forEach((p, i) => { const end = stopOf(p[2][p[2].length - 1]); let n = p[2].length - 1; while (n > 0 && stopOf(p[2][n]) === end) n--; p[2].forEach((pole, pos) => { if (pos <= n || (pos < p[2].length - 1 && stopOf(pole) !== end)) at[stopOf(pole)].push([i, pos]); }); });
+  }
+  // profs[f] を、始発からの分に直す
+  const offs = f => cum[f] || (cum[f] = D.profs[f].reduce((a, x) => (a.push(a[a.length - 1] + x), a), [0]));
+
+  // その日に走る「運行日の種類」
+  function services(date) {
+    const on = new Set();
+    D.cal.forEach(([, days], i) => { if (days[date.getDay()] === '1') on.add(i); });
+    (D.exc[ymd(date)] || []).forEach(([s, add]) => add ? on.add(s) : on.delete(s));
+    return on;
+  }
+  const expired = date => ymd(date) > D.to;
+  const stopOf = pole => D.poles[pole][0];
+
+  // あるバス停から出る便。t は「きょうの0時からの分」。夜中0時すぎは、きのうの便も見る。
+  function departures(stop, now, filter) {
+    const m = now.getHours() * 60 + now.getMinutes(), res = [];
+    const days = m < 240 ? [[addDay(now, -1), -1440], [now, 0]] : [[now, 0]];
+    for (const [day, shift] of days) {
+      const on = services(day);
+      for (const [pat, pos] of at[stop]) {
+        const p = D.pats[pat];
+        if (pos === p[2].length - 1 || (filter && !filter(pat, pos))) continue;
+        for (const [s, list] of D.trips[pat]) {
+          if (!on.has(s)) continue;
+          for (let i = 0; i < list.length; i += 2) {
+            const t = list[i] + offs(list[i + 1])[pos] + shift;
+            if (t >= m) res.push({ t, pat, pos, prof: list[i + 1], t0: list[i] + shift, route: p[0], head: p[1], pole: p[2][pos] });
+          }
+        }
+      }
+    }
+    return res.sort((a, b) => a.t - b.t || a.pat - b.pat);
+  }
+  // 便が とまるバス停（乗るところから終点まで）
+  function calls(dep) {
+    const o = offs(dep.prof);
+    return D.pats[dep.pat][2].slice(dep.pos).map((pole, i) => ({ pole, stop: stopOf(pole), t: dep.t0 + o[dep.pos + i] }));
+  }
+  // ここから乗りかえなしで行けるバス停
+  function reachable(stop) {
+    const s = new Set();
+    for (const [pat, pos] of at[stop]) D.pats[pat][2].slice(pos + 1).forEach(p => s.add(stopOf(p)));
+    s.delete(stop); return s;
+  }
+  const alightIndex = (dep, dest) => D.pats[dep.pat][2].findIndex((p, i) => i > dep.pos && stopOf(p) === dest);
+  function ridesTo(stop, dest, now) {
+    return departures(stop, now, (pat, pos) => {
+      const q = D.pats[pat][2];
+      for (let i = pos + 1; i < q.length; i++) { if (stopOf(q[i]) === dest) return true; if (stopOf(q[i]) === stop && i > pos + 1) return false; }
+      return false;
+    }).map(d => { const i = alightIndex(d, dest); return { ...d, arr: d.t0 + offs(d.prof)[i] }; });
+  }
+
+  // バス停の「のりば・便名・行き先」の組。同じ組は1つにまとめる
+  function lines(stop) {
+    const m = new Map();
+    for (const [pat, pos] of at[stop]) {
+      const p = D.pats[pat]; if (pos === p[2].length - 1) continue;
+      const k = p[2][pos] + '/' + p[0] + '/' + p[1];
+      if (!m.has(k)) m.set(k, { key: k, pole: p[2][pos], route: p[0], head: p[1], at: [] });
+      m.get(k).at.push([pat, pos]);
+    }
+    return [...m.values()].sort((a, b) => (+D.poles[a.pole][1] || 99) - (+D.poles[b.pole][1] || 99) || a.route - b.route || a.head - b.head);
+  }
+  // 時刻表: [平日, 土曜, 日曜・休日] ごとに {時: [分...]}
+  function timetable(line) {
+    const col = D.cal.map(([n]) => n.startsWith('平日') ? 0 : n.startsWith('土曜') ? 1 : 2), res = [{}, {}, {}];
+    for (const [pat, pos] of line.at) for (const [s, l] of D.trips[pat]) for (let i = 0; i < l.length; i += 2) {
+      const t = l[i] + offs(l[i + 1])[pos], h = Math.floor(t / 60);
+      (res[col[s]][h] = res[col[s]][h] || []).push(t % 60);
+    }
+    res.forEach(c => Object.values(c).forEach(a => a.sort((x, y) => x - y)));
+    return res;
+  }
+  // 便名 → 行き先 → いちばん便の多い道すじから順に
+  function routeHeads(route) {
+    const m = new Map();
+    D.pats.forEach((p, i) => { if (p[0] === route) { const n = D.trips[i].reduce((a, x) => a + x[1].length / 2, 0); if (!m.has(p[1])) m.set(p[1], []); m.get(p[1]).push([i, n]); } });
+    return [...m].map(([head, l]) => ({ head, pats: l.sort((a, b) => b[1] - a[1]).map(x => x[0]) }));
+  }
+
+  // 便名の、始発と終点を全部。同じ始発は 1つにまとめ、終点を下にならべる。行きと帰りは 1つに数える
+  function routeEnds(route) {
+    const m = {}, res = [];
+    D.pats.forEach((p, i) => { if (p[0] !== route) return; const a = stopOf(p[2][0]), z = stopOf(p[2][p[2].length - 1]), k = [a, z].sort((x, y) => x - y).join(), n = D.trips[i].reduce((s, x) => s + x[1].length / 2, 0); (m[k] = m[k] || { a, z, n: 0 }).n += n; });
+    let l = Object.values(m).sort((x, y) => y.n - x.n);
+    while (l.length) {
+      const cnt = {}; l.forEach(e => new Set([e.a, e.z]).forEach(x => { const c = cnt[x] = cnt[x] || [0, 0]; c[0]++; c[1] += e.n; }));
+      const hub = +Object.keys(cnt).sort((x, y) => cnt[y][0] - cnt[x][0] || cnt[y][1] - cnt[x][1] || (+x === l[0].a ? -1 : 1))[0];
+      res.push({ a: hub, z: l.filter(e => e.a === hub || e.z === hub).map(e => e.a === hub ? e.z : e.a) }); l = l.filter(e => e.a !== hub && e.z !== hub);
+    }
+    return res;
+  }
+  // 便名 → 始発と終点の組ごとに、道すじ
+  function routeWays(route) {
+    const r = []; routeHeads(route).forEach(({ head, pats }) => pats.forEach(p => { const l = D.pats[p][2], a = stopOf(l[0]), z = stopOf(l[l.length - 1]), g = r.find(x => x.head === head && x.a === a && x.z === z); g ? g.pats.push(p) : r.push({ head, a, z, pats: [p] }); }));
+    return r;
+  }
+
+  // ---- 場所 ----
+  const dist = (a, b, c, d) => Math.hypot((a - c) * 110950, (b - d) * 111320 * Math.cos(a * Math.PI / 180));
+  const walk = m => Math.max(1, Math.ceil(m * 1.3 / 65)); // 道は まっすぐより長い。お年寄りに合わせて ゆっくりめ
+  function center(stop) { const l = polesOf[stop]; return [0, 1].map(k => l.reduce((a, p) => a + D.poles[p][2 + k], 0) / l.length); }
+  function near(lat, lon, max = 1000) {
+    const r = [];
+    polesOf.forEach((l, stop) => { let b = 1e9, bp; for (const p of l) { const d = dist(lat, lon, D.poles[p][2], D.poles[p][3]); if (d < b) b = d, bp = p; } if (b <= max && at[stop].length) r.push({ stop, d: b, pole: bp }); });
+    return r.sort((a, b) => a.d - b.d);
+  }
+
+  // ---- 文字さがし（漢字・ひらがな・カタカナ・ローマ字） ----
+  const hira = s => s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\s・.（）()]/g, '');
+  const kan = s => hira(s).replace(/[ヶケヵゖけが]/g, 'ケ').replace(/丁目/g, '').replace(/[一二三四五六七八九]/g, c => ' 一二三四五六七八九'.indexOf(c));
+  const RO = { きゃ:'kya',きゅ:'kyu',きょ:'kyo',しゃ:'sha',しゅ:'shu',しょ:'sho',ちゃ:'cha',ちゅ:'chu',ちょ:'cho',にゃ:'nya',にゅ:'nyu',にょ:'nyo',ひゃ:'hya',ひゅ:'hyu',ひょ:'hyo',みゃ:'mya',みゅ:'myu',みょ:'myo',りゃ:'rya',りゅ:'ryu',りょ:'ryo',ぎゃ:'gya',ぎゅ:'gyu',ぎょ:'gyo',じゃ:'ja',じゅ:'ju',じょ:'jo',びゃ:'bya',びゅ:'byu',びょ:'byo',ぴゃ:'pya',ぴゅ:'pyu',ぴょ:'pyo',ふぇ:'fe',てぃ:'ti',うぇ:'we',じぇ:'je',ふぁ:'fa',ふぉ:'fo',しぇ:'she',
+    あ:'a',い:'i',う:'u',え:'e',お:'o',か:'ka',き:'ki',く:'ku',け:'ke',こ:'ko',さ:'sa',し:'shi',す:'su',せ:'se',そ:'so',た:'ta',ち:'chi',つ:'tsu',て:'te',と:'to',な:'na',に:'ni',ぬ:'nu',ね:'ne',の:'no',は:'ha',ひ:'hi',ふ:'fu',へ:'he',ほ:'ho',ま:'ma',み:'mi',む:'mu',め:'me',も:'mo',や:'ya',ゆ:'yu',よ:'yo',ら:'ra',り:'ri',る:'ru',れ:'re',ろ:'ro',わ:'wa',を:'o',ん:'n',が:'ga',ぎ:'gi',ぐ:'gu',げ:'ge',ご:'go',ざ:'za',じ:'ji',ず:'zu',ぜ:'ze',ぞ:'zo',だ:'da',ぢ:'ji',づ:'zu',で:'de',ど:'do',ば:'ba',び:'bi',ぶ:'bu',べ:'be',ぼ:'bo',ぱ:'pa',ぴ:'pi',ぷ:'pu',ぺ:'pe',ぽ:'po',ゔ:'vu','ー':'' };
+  const squash = s => s.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/si/g, 'shi').replace(/ti/g, 'chi').replace(/tu/g, 'tsu').replace(/sy/g, 'sh').replace(/ty/g, 'ch').replace(/zy|jy/g, 'j').replace(/hu/g, 'fu').replace(/zi/g, 'ji').replace(/m(?=[bmp])/g, 'n').replace(/ou/g, 'o').replace(/([aeiou])\1+/g, '$1').replace(/([a-z])\1+/g, '$1').replace(/tch/g, 'ch');
+  const roma = y => { let o = ''; for (let i = 0; i < y.length; i++) { const two = RO[y.substr(i, 2)]; if (two) { o += two; i++; } else o += RO[y[i]] || (/[a-z0-9]/.test(y[i]) ? y[i] : ''); } return squash(o); };
+  let keys; const HG = typeof Hangul !== 'undefined' ? Hangul : typeof require !== 'undefined' ? require('./i18n.js').Hangul : null;
+  function search(q, among) {
+    keys = keys || D.stops.map(s => [kan(s[0]), hira(s[2]), roma(s[2]), HG && HG.loose(HG.conv(s[2]))]);
+    if (HG && /[가-힣]/.test(q)) { const h = HG.loose(q), r = []; keys.forEach((k, i) => { const p = k[3].indexOf(h); if (p >= 0 && (among ? among.has(i) : at[i].length)) r.push([p ? 1 : 0, k[3].length, i]); }); return r.sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]); }
+    const latin = /^[a-zａ-ｚ0-9０-９ \-'ōūāēī]+$/i.test(q), a = latin ? squash(q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFKC')) : kan(q), b = hira(q);
+    if (!(latin ? a : b)) return [];
+    const r = [];
+    D.stops.forEach((s, i) => {
+      if (among ? !among.has(i) : !at[i].length) return;
+      const k = keys[i], pos = latin ? [k[2].indexOf(a)] : [k[0].indexOf(a), k[1].indexOf(b)];
+      const hit = pos.filter(x => x >= 0); if (hit.length) r.push([Math.min(...hit) ? 1 : 0, k[1].length, i]);
+    });
+    return r.sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
+  }
+
+  // ---- 降りる合図 ----
+  // ride: {pts:[[緯度,経度,時刻(ms)]...], dest: 降りるバス停の番号, at: 進んだ距離, len:[...]}
+  function newRide(pts, dest) {
+    const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + dist(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]));
+    return { pts, dest, len, at: 0, seen: false };
+  }
+  // 時刻表で知らせる時刻（1つ前のバス停を出るころ。すぐ次で降りるなら1分前）
+  const planTime = r => r.dest > 1 ? r.pts[r.dest - 1][2] + 15000 : Math.max(r.pts[0][2] + 15000, r.pts[1][2] - 60000);
+  // 位置が来るたびに呼ぶ。{fire: いま知らせるか, late: 何msおくれているか(分からなければnull)}
+  function rideStep(r, lat, lon, now, acc = 0) {
+    if (acc > 150) return { fire: false, late: null };
+    let best = 1e9, pos = r.at;
+    for (let i = 1; i <= r.dest; i++) {
+      if (r.len[i] < r.at - 50 || r.len[i - 1] > r.at + 2500) continue; // 同じ所を2回通る路線でも まちがえない
+      const [a, b] = [r.pts[i - 1], r.pts[i]], kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110950;
+      const vx = (b[1] - a[1]) * kx, vy = (b[0] - a[0]) * ky, wx = (lon - a[1]) * kx, wy = (lat - a[0]) * ky, L = vx * vx + vy * vy;
+      const u = L ? Math.min(1, Math.max(0, (wx * vx + wy * vy) / L)) : 0, d = Math.hypot(wx - u * vx, wy - u * vy);
+      const p = r.len[i - 1] + u * (r.len[i] - r.len[i - 1]);
+      if (d < best - 25) best = d, pos = p;
+    }
+    if (best > 400) return { fire: false, late: null };
+    r.seen = true; r.at = Math.max(r.at, pos);
+    let i = 1; while (i < r.dest && r.len[i] < r.at) i++;
+    const f = (r.at - r.len[i - 1]) / Math.max(1, r.len[i] - r.len[i - 1]), sched = r.pts[i - 1][2] + f * (r.pts[i][2] - r.pts[i - 1][2]);
+    const gap = r.len[r.dest] - r.len[r.dest - 1], line = r.dest > 1 ? r.len[r.dest - 1] + (gap < 150 ? -30 : 40) : gap < 150 ? 0 : gap * .3;
+    return { fire: r.at >= line, late: Math.max(0, now - sched) };
+  }
+
+  const hhmm = t => { t = ((t % 1440) + 1440) % 1440; return Math.floor(t / 60) + ':' + pad(t % 60); };
+  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, newRide, rideStep, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
