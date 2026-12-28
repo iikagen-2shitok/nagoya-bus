@@ -299,6 +299,14 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 もういちど ためす|Try again|다시 시도|再试一次|再試一次
 場所が 分からないので、時刻表の 時間で 知らせます。|Your location is unknown, so the alert will follow the timetable.|위치를 알 수 없어 시간표 시각에 맞춰 알려 드립니다.|无法获取位置，将按时刻表的时间提醒您。|無法取得位置，將依時刻表的時間提醒您。
 お店のデータを よみこめませんでした。|Couldn't load the shop data.|가게 정보를 불러오지 못했습니다.|店铺数据加载失败。|店家資料載入失敗。
+そろそろ降ります|Your stop may be near|곧 내릴 정류장일 수 있습니다|可能快到站了|可能快到站了
+そろそろ\\n降ります|Your stop may be near|곧 내릴 정류장일 수 있습니다|可能快到站了|可能快到站了
+%1 が 近いかもしれません。外や 放送で たしかめてください。|%1 may be near. Please check outside or listen to the announcements.|%1 정류장이 가까울 수 있습니다. 밖이나 안내 방송으로 확인해 주세요.|可能快到 %1 了。请看窗外或听广播确认。|可能快到 %1 了。請看窗外或聽廣播確認。
+時刻表の 時間で 知らせています。外や バスの 放送で たしかめてください。|This alert follows the timetable. Please check outside or listen to the bus announcements.|시간표 시각에 맞춘 알림입니다. 밖이나 버스 안내 방송으로 확인해 주세요.|此提醒依据时刻表。请看窗外或听车内广播确认。|此提醒依據時刻表。請看窗外或聽車內廣播確認。
+最後に 直した日|Last updated|마지막 수정일|最后更新日期|最後更新日期
+文字の 大きさ|Text size|글자 크기|文字大小|文字大小
+ふつう|Normal|보통|标准|標準
+大きい|Large|크게|大|大
 ことば|Language|언어|语言|語言`;
 const I18N = (() => {
   const t = { en: {}, ko: {}, zhs: {}, zht: {} };

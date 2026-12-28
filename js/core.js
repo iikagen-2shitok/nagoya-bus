@@ -164,7 +164,14 @@ const Core = (() => {
       if (d < best - 25) best = d, pos = p;
     }
     if (best > 400) return { fire: false, late: null };
-    r.seen = true; r.at = Math.max(r.at, pos);
+    // 場所が急にとんだとき（電波の乱れ）は、すぐ信じない。バスで進める きょりを こえていたら、3回・8秒つづくまで待つ
+    const far = p => 150 + 25 * Math.max(0, now - p) / 1000;
+    if (pos - r.at > far(r.t || now - 20000)) {
+      const c = r.c, ok = c && pos > c.pos - 100 && pos - c.pos < far(c.t);
+      r.c = ok ? { pos, t: now, t0: c.t0, n: c.n + 1 } : { pos, t: now, t0: now, n: 1 };
+      if (r.c.n < 3 || now - r.c.t0 < 8000) return { fire: false, late: null };
+    }
+    r.c = null; r.t = now; r.seen = true; r.at = Math.max(r.at, pos);
     let i = 1; while (i < r.dest && r.len[i] < r.at) i++;
     const f = (r.at - r.len[i - 1]) / Math.max(1, r.len[i] - r.len[i - 1]), sched = r.pts[i - 1][2] + f * (r.pts[i][2] - r.pts[i - 1][2]);
     const gap = r.len[r.dest] - r.len[r.dest - 1], line = r.dest > 1 ? r.len[r.dest - 1] + (gap < 150 ? -30 : 40) : gap < 150 ? 0 : gap * .3;
