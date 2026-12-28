@@ -17,6 +17,15 @@
 <div id="bar" role="status"></div>
 <div id="alert" role="alertdialog" aria-modal="true" aria-labelledby="alert-t" hidden></div>
 <div id="print"></div>
+<script>
+// 部品が とどかないとき・時間がかかりすぎるときに、「よみこみ中」のまま止まらないようにする
+(function () {
+  function stuck() { if (!window.__app && !document.querySelector('[data-a=retry]')) document.getElementById('app').innerHTML = '<div class="wait">よみこみに じかんが かかっています。<br>でんぱを たしかめて、ボタンを おしてください。<br><small>Loading is taking too long.</small><br><button class="btn" data-a="retry" onclick="location.reload()">もういちど ためす / Try again</button></div>'; }
+  addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') setTimeout(stuck, 300); }, true);
+  addEventListener('error', function (e) { if (e.message) setTimeout(stuck, 300); });
+  setTimeout(stuck, 15000);
+})();
+</script>
 <script src="js/i18n.js"></script>
 <script src="js/core.js"></script>
 <script src="js/native.js"></script>

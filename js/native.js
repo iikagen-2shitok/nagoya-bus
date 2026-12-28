@@ -33,12 +33,13 @@ const Native = (() => {
   }
   let watch;
   // 乗っている間の位置。アプリでは、画面をとじていても続く
-  async function track(cb, title, message) {
+  async function track(cb, title, message, lost = () => {}) {
     await untrack();
     // 「使っている間だけ」の許可で足りる（合図は 画面を開いているときに始めるので）。「いつも」は もらわない
     if (isApp && P.Geolocation) try { await P.Geolocation.requestPermissions({ permissions: ['location'] }); } catch (e) {}
-    if (isApp && P.BackgroundGeolocation) { watch = ['bg', await P.BackgroundGeolocation.addWatcher({ backgroundTitle: title, backgroundMessage: message, requestPermissions: false, stale: false, distanceFilter: 15 }, l => l && cb(l.latitude, l.longitude, l.accuracy))]; }
-    else if (navigator.geolocation) watch = ['web', navigator.geolocation.watchPosition(p => cb(p.coords.latitude, p.coords.longitude, p.coords.accuracy), () => {}, { enableHighAccuracy: true, maximumAge: 5000 })];
+    if (isApp && P.BackgroundGeolocation) { watch = ['bg', await P.BackgroundGeolocation.addWatcher({ backgroundTitle: title, backgroundMessage: message, requestPermissions: false, stale: false, distanceFilter: 15 }, (l, e) => l ? cb(l.latitude, l.longitude, l.accuracy) : e && lost())]; }
+    else if (navigator.geolocation) watch = ['web', navigator.geolocation.watchPosition(p => cb(p.coords.latitude, p.coords.longitude, p.coords.accuracy), lost, { enableHighAccuracy: true, maximumAge: 5000 })];
+    else lost();
   }
   async function untrack() { const w = watch; watch = null; if (!w) return; if (w[0] === 'bg') await P.BackgroundGeolocation.removeWatcher({ id: w[1] }); else navigator.geolocation.clearWatch(w[1]); }
   async function init(cb) {

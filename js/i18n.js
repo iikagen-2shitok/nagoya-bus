@@ -295,6 +295,10 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 今のバス|Live bus|버스 위치|实时公交|公車動態
 「今のバス」を 押すと、名古屋市交通局の ページが ひらきます。そのバス停の 名前が ページに 伝わります。|Tapping "Live bus" opens the Transportation Bureau City of Nagoya website. The name of that stop is passed to the page.|'버스 위치'를 누르면 나고야시 교통국 페이지가 열립니다. 해당 정류장 이름이 페이지에 전달됩니다.|点按“实时公交”会打开名古屋市交通局的网页，该站名会传给网页。|點按「公車動態」會開啟名古屋市交通局的網頁，該站名會傳給網頁。
 画面を つけたままに してください|Keep the screen on|화면을 켜 두세요|请保持屏幕常亮|請保持螢幕開啟
+よみこめませんでした。|Couldn't load.|불러오지 못했습니다.|加载失败。|載入失敗。
+もういちど ためす|Try again|다시 시도|再试一次|再試一次
+場所が 分からないので、時刻表の 時間で 知らせます。|Your location is unknown, so the alert will follow the timetable.|위치를 알 수 없어 시간표 시각에 맞춰 알려 드립니다.|无法获取位置，将按时刻表的时间提醒您。|無法取得位置，將依時刻表的時間提醒您。
+お店のデータを よみこめませんでした。|Couldn't load the shop data.|가게 정보를 불러오지 못했습니다.|店铺数据加载失败。|店家資料載入失敗。
 ことば|Language|언어|语言|語言`;
 const I18N = (() => {
   const t = { en: {}, ko: {}, zhs: {}, zht: {} };

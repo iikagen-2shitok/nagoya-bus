@@ -22,11 +22,15 @@ const kana = l => l.map(([t, y]) => y || t).join('');
 const sub = (l, e) => isJa() ? seg(l) : `${esc(l.map(x => x[0]).join(''))} <small class="yo">${esc(e)}</small>`;
 const zhHead = e => e.replace(/via /, lang === 'zht' ? '經 ' : '经 ').replace('Counterclockwise Route', lang === 'zht' ? '逆時針' : '逆时针').replace('Clockwise Route', lang === 'zht' ? '順時針' : '顺时针');
 const koHead = l => { const g = l.map(([t, y]) => t === '経由' ? ' 경유' : t === '右' ? '시계 방향' : t === '左' ? '반시계 방향' : t === 'まわり' ? '' : y || t); return g.map(x => /[가-힣]/.test(x) ? x : Hangul.conv(x.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)))).join(''); };
-const store = { get(k, d) { try { const v = localStorage.getItem('nbn.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('nbn.' + k, JSON.stringify(v)); } catch (e) {} } };
+const store = { get(k, d) { try { const v = localStorage.getItem('nbn.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('nbn.' + k, JSON.stringify(v)); } catch (e) {} },
+  // 一覧。こわれていたら からにする（こわれた記録のせいで アプリが開かなくなるのを ふせぐ）
+  list(k, ok) { const v = this.get(k, []); return Array.isArray(v) ? v.filter(ok) : []; } };
+const isName = x => typeof x === 'string';
 let lang = store.get('lang', 'ja'); if (!LANGS.some(l => l[0] === lang)) lang = 'ja';
 let D, shops, stack = [{ p: 'home' }], furi = store.get('furi', true), place = null, locating = false, locFail = false;
-let favs = [], marks = [], alarms = store.get('alarms', []), ride = null;
-const now = () => window.__now ? new Date(window.__now) : new Date();
+let favs = [], marks = [], alarms = store.list('alarms', a => a && a.id > 0 && a.time > 0 && a.end > 0 && isName(a.stop) && isName(a.t)), ride = null;
+// 今の時刻。スマホの時計が よその国の時間でも、日本の時刻にする
+const now = () => { const d = window.__now ? new Date(window.__now) : new Date(), z = d.getTimezoneOffset() + 540; return z ? new Date(d.getTime() + z * 60000) : d; };
 const cur = () => stack[stack.length - 1];
 const byName = n => D.stops.findIndex(s => s[0] === n);
 const stopN = i => { const s = D.stops[i]; return sub(s[1], lang === 'ko' ? Hangul.conv(s[2]) : s[3]); };
@@ -110,7 +114,7 @@ function busCar() {
 }
 // 文字を打たなくても選べる「降りる場所」: 前に選んだ所 → いつものバス停・お気に入り → 便の多い大きなバス停
 function quickDest(id) {
-  const r = C.reachable(id), old = store.get('dests', []).map(byName), hub = [...r].sort((a, b) => C.weight(b) - C.weight(a));
+  const r = C.reachable(id), old = store.list('dests', isName).map(byName), hub = [...r].sort((a, b) => C.weight(b) - C.weight(a));
   const l = [...new Set([...old, ...favs, ...marks, ...hub])].filter(i => r.has(i)).slice(0, 6);
   return l.map(i => btn('dest', `<span>${stopN(i)}</span>`, '', `data-v="${i}"`)).join('');
 }
@@ -251,6 +255,7 @@ const pages = {
   },
   shops(v) {
     const names = ['コンビニ', 'スーパー', 'カフェ', '{薬局|やっきょく}・ドラッグストア']; v.k = v.k || 0;
+    if (!shops) return back() + title('まわりのお{店|みせ}') + none('お{店|みせ}のデータを よみこめませんでした。', 'cry') + btn('retry', J('もういちど ためす'));
     if (!place && !locating && !locFail) locate();
     let h = back() + title('まわりのお{店|みせ}');
     if (locating) return h + none('{今|いま}いる{場所|ばしょ}を {調|しら}べています', 'cap');
@@ -411,7 +416,7 @@ const act = {
     else if (r === 'wait') showAlert('{確認|かくにん}を {待|ま}っています', J('{許可|きょか}が {出|で}ると、チップが {届|とど}きます。'));
     else if (r === 'fail') showAlert('チップが できませんでした', J('お{金|かね}は かかっていないか、App Storeなどの {購入|こうにゅう}の {記録|きろく}で たしかめてください。'), '', 'cry');
   },
-  back: goBack, near: () => go('near'), favs: () => go('favs'), shops: () => go('shops'), tickets: () => go('tickets'), routes: () => go('routes'), group(e) { const l = routeGroups()[e.v]; l.length > 1 ? go('group', { id: e.v }) : go('route', { id: l[0] }); }, terminals: () => go('terminals'), terminal: e => go('terminal', { id: e.v }), settings: () => go('settings'), about: () => go('about'), privacy: () => go('privacy'),
+  retry: () => location.reload(), back: goBack, near: () => go('near'), favs: () => go('favs'), shops: () => go('shops'), tickets: () => go('tickets'), routes: () => go('routes'), group(e) { const l = routeGroups()[e.v]; l.length > 1 ? go('group', { id: e.v }) : go('route', { id: l[0] }); }, terminals: () => go('terminals'), terminal: e => go('terminal', { id: e.v }), settings: () => go('settings'), about: () => go('about'), privacy: () => go('privacy'),
   stop: e => go('stop', { id: +e.v }), route: e => go('route', { id: +e.v }), paper: e => go('paper', { id: +e.v }), time: e => go('time', { id: +e.v, key: e.k }),
   // 路線の画面から: その便の時刻表をすぐ出す。終点（乗れない所）は、そこから出る便の一覧
   rstop(e) { const l = C.lines(+e.v).filter(l => l.route === +e.r && l.head === +e.h), x = l.find(l => l.pole === +e.p) || l[0]; x ? go('time', { id: +e.v, key: x.key }) : go('paper', { id: +e.v, end: 1 }); },
@@ -423,7 +428,7 @@ const act = {
   addfav(e) { const i = +e.v, p = cur().p; cur().heard = ''; const m = cur().m || p === 'marks', L = m ? marks : favs, full = !L.includes(i) && L.length >= (m ? MARKS : MAX), n = L.includes(i) ? (p === 'pickfav' ? L.filter(x => x !== i) : L) : L.length < (m ? MARKS : MAX) ? [...L, i] : L; if (m) marks = n; else favs = n; saveFav(); const q = $('#q-fav'); if (q) q.value = ''; cur().q = ''; document.activeElement.blur(); render(); scrollTo(0, 0); if (full) showAlert('いっぱいです', J(m ? '10こ {入|はい}っています。{変|か}えるときは、どれかを {外|はず}してください。' : '3つ {入|はい}っています。{変|か}えるときは、どれかを {外|はず}してください。')); },
   mark(e) { const i = +e.v; if (!marks.includes(i) && marks.length >= MARKS) return go('pickfav', { m: 1 }); marks = marks.includes(i) ? marks.filter(x => x !== i) : [...marks, i]; saveFav(); render(); },
   marks: () => go('marks'), pickmark: () => go('pickfav', { m: 1 }),
-  dest(e) { const n = D.stops[+e.v][0]; store.set('dests', [n, ...store.get('dests', []).filter(x => x !== n)].slice(0, 12)); inPlace(v => { v.dest = +e.v; v.q = ''; if (e.s) { v.sel = e.s; v.line = e.s.split('@')[0]; } else v.line = v.sel = null; }); document.activeElement.blur(); const c = app.querySelector('.stops .end') || app.querySelector('.card'); c && c.scrollIntoView({ block: e.s ? 'center' : 'start' }); },
+  dest(e) { const n = D.stops[+e.v][0]; store.set('dests', [n, ...store.list('dests', x => isName(x) && x !== n)].slice(0, 12)); inPlace(v => { v.dest = +e.v; v.q = ''; if (e.s) { v.sel = e.s; v.line = e.s.split('@')[0]; } else v.line = v.sel = null; }); document.activeElement.blur(); const c = app.querySelector('.stops .end') || app.querySelector('.card'); c && c.scrollIntoView({ block: e.s ? 'center' : 'start' }); },
   redo: () => inPlace(v => { v.dest = v.line = v.sel = null; v.more = false; }), redoline: () => inPlace(v => v.line = v.sel = null), more: () => inPlace(v => v.more = true),
   take: e => { inPlace(v => { v.sel = e.v; v.line = e.v.split('@')[0]; }); const c = app.querySelectorAll('.card')[1]; c && c.scrollIntoView({ block: 'start' }); },
   head: (e) => inPlace(v => { v.head = v.head === +e.v ? null : +e.v; v.sel = v.line = null; }), pick: e => inPlace(v => v.sel = e.v),
@@ -453,18 +458,20 @@ const armAlarm = (a, more) => Native.notifyAt(a.id, a.time, P('まもなく バ�
 const RIDE = 1, say = () => { const s = D.stops[ride.stop], n = isJa() ? s[0] : `${s[0]} (${lang === 'ko' ? Hangul.conv(s[2]) : s[3]})`; return [ride.title = P('つぎで{降|お}りるよ'), P('{次|つぎ}は %1 です').replace('%1', n)]; };
 const saveRide = () => store.set('ride', ride && { ...ride, stop: D.stops[ride.stop][0] });
 function startRide() {
+  ride.ok = Date.now(); // さいごに 場所が分かった時刻
   Native.notifyAt(RIDE, C.planTime(ride.r), ...say()); let last = 0;
   Native.track((la, lo, acc) => {
     if (!ride || ride.done) return;
     const s = C.rideStep(ride.r, la, lo, Date.now(), acc);
+    if (s.fire || s.late !== null) ride.ok = Date.now();
     if (s.fire) { ride.done = true; Native.cancel(RIDE).then(() => Native.notifyAt(RIDE, Date.now(), ...say())); Native.untrack(); }
     else if (s.late !== null && Date.now() - last > 20000) { last = Date.now(); Native.notifyAt(RIDE, Math.max(Date.now() + 45000, C.planTime(ride.r) + s.late), ...say()); saveRide(); } // おくれに合わせて予約を直す
-  }, P('{降|お}りる{合図|あいず}'), P('{降|お}りるバス{停|てい}が{近|ちか}づいたら{知|し}らせます'));
+  }, P('{降|お}りる{合図|あいず}'), P('{降|お}りるバス{停|てい}が{近|ちか}づいたら{知|し}らせます'), () => { if (ride) { ride.ok = 0; bar(); } });
 }
 async function stopRide() { ride = null; store.set('ride', null); await Native.untrack(); await Native.cancel(RIDE); }
 function bar() {
   alarms = alarms.filter(a => a.end > Date.now());
-  const h = ride ? `<div class="in"><span>${J('{降|お}りる{合図|あいず}')}：${stopN(ride.stop)}</span>${btn('unride', J('やめる'))}</div>` : alarms.length ? `<div class="in"><span>${esc(alarms[0].t)} ${J('の 5{分前|ふんまえ}に お{知|し}らせ')}</span>${btn('unalarm', J('やめる'), '', `data-v="${alarms[0].id}"`)}</div>` : '';
+  const h = ride ? `<div class="in"><span>${J('{降|お}りる{合図|あいず}')}：${stopN(ride.stop)}${Date.now() - ride.ok > 60000 ? `<br><small>${J('{場所|ばしょ}が {分|わ}からないので、{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせます。')}</small>` : ''}</span>${btn('unride', J('やめる'))}</div>` : alarms.length ? `<div class="in"><span>${esc(alarms[0].t)} ${J('の 5{分前|ふんまえ}に お{知|し}らせ')}</span>${btn('unalarm', J('やめる'), '', `data-v="${alarms[0].id}"`)}</div>` : '';
   Native.awake(!!(ride || alarms.length));
   if ($('#bar').innerHTML !== h) $('#bar').innerHTML = h;
 }
@@ -478,20 +485,25 @@ function tick() { const m = C.hhmm(now().getHours() * 60 + now().getMinutes()); 
 (async () => {
   try {
     const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-    const [b, s] = await Promise.all([get('data/bus.json'), get('data/shops.json')]);
+    const [b, s] = await Promise.all([get('data/bus.json'), get('data/shops.json').catch(() => null)]); // お店のデータだけ だめなときも、バスは見られるように
     C.load(b); D = C.D; shops = s;
-  } catch (e) { app.innerHTML = `<div class="wait">${pic('cry')}${J('よみこめませんでした。もういちど ひらいてください。')}</div>`; return; }
+  } catch (e) { app.innerHTML = `<div class="wait">${pic('cry')}${J('よみこめませんでした。')}<br>${btn('retry', J('もういちど ためす'))}</div>`; return; }
   // 名前でおぼえておく（ダイヤ改正で番号が変わっても、お気に入りが残るように）
-  favs = store.get('favs', []).map(byName).filter(i => i >= 0).slice(0, MAX); marks = store.get('marks', []).map(byName).filter(i => i >= 0).slice(0, MARKS);
+  favs = store.list('favs', isName).map(byName).filter(i => i >= 0).slice(0, MAX); marks = store.list('marks', isName).map(byName).filter(i => i >= 0).slice(0, MARKS);
   await Native.init({ back: goBack, alert(t, body) {
     if (ride && t === ride.title) { ride.done = true; Native.untrack(); showAlert('つぎで\n{降|お}りるよ', stopN(ride.stop), canTalk() ? btn('talkride', icon('ear') + `<span>${J('{声|こえ}で {聞|き}く')}</span>`, 'ear') : '', 'c-point'); }
     else { const a = alarms.find(x => body.startsWith(x.stop)); showAlert('まもなく\nバスが{来|き}ます', a ? stopN(byName(a.stop)) + '　' + esc(a.t) : '', '', 'c-driver'); }
   } });
   alarms = alarms.filter(a => a.time > Date.now()); alarms.forEach(a => armAlarm(a));
   const r = store.get('ride', null);
-  if (r && !r.done && byName(r.stop) >= 0 && r.r.pts[r.r.dest][2] > Date.now() - 6e5) { ride = { ...r, stop: byName(r.stop) }; startRide(); } else store.set('ride', null);
+  if (r && !r.done && byName(r.stop) >= 0 && r.r && r.r.dest > 0 && Array.isArray(r.r.pts) && Array.isArray(r.r.len) && r.r.pts[r.r.dest] && r.r.pts[r.r.dest][2] > Date.now() - 6e5) { ride = { ...r, stop: byName(r.stop) }; startRide(); } else store.set('ride', null);
   shown = C.hhmm(now().getHours() * 60 + now().getMinutes()); render(); if (store.get('gps') && favs.length > 1) locate(); setInterval(tick, 5000); document.addEventListener('visibilitychange', tick);
-  if (Native.isSite && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (Native.isSite && navigator.serviceWorker) {
+    // 新しい中身が とどいたら、ひらいてすぐ・最初の画面にいるときだけ、読みなおす
+    const had = !!navigator.serviceWorker.controller, t0 = Date.now(); let once = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !once && !ride && !alarms.length && stack.length === 1 && Date.now() - t0 < 20000) { once = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
   window.__app = { talk, stopSay, ABROAD, showAlert, miss, set(l) { lang = l; render(); }, act, go, cur, stack, get ride() { return ride; } };
 })();
 }
