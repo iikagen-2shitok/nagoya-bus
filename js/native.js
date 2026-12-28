@@ -79,24 +79,27 @@ const Native = (() => {
   // 声で入れる。アプリでは SpeechRecognition プラグイン（iOS は Info.plist に マイクと音声認識の説明が必要）、ブラウザでは内蔵のもの。
   // 話しおわって 1.5秒 しずかになったら終わり。返すのは、聞こえた文字の候補。だめなときは 'denied' か 'none' で失敗
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition; let endHear = null, busy = null;
-  const canHear = () => !!((isApp && P.SpeechRecognition) || (!isApp && Rec));
+  // iPhone・iPad の ブラウザでは、中に あっても 動かないことがある（返事が まったく来ない）。そのときは キーボードの マイクで 入れる
+  const touchApple = /iPad|iPhone/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const canHear = () => !!((isApp && P.SpeechRecognition) || (!isApp && (Rec || touchApple)));
+  const hearsWell = () => isApp || !!(Rec && !navigator.standalone); // ホーム画面に置いた形では 動かない
   const unhear = () => { if (endHear) endHear(); };
-  async function hear(hints) {
+  async function hear(hints, tell = () => {}) {
     unhear(); hush(); const R = isApp ? P.SpeechRecognition : null;
     if (R) { let r; try { r = await R.requestPermissions(); } catch (e) {} if (!r || r.speechRecognition !== 'granted') throw new Error('denied'); }
     if (busy) await busy; // 前の聞きとりが 終わりきるまで待つ（すぐ始めると、iPhone・iPad では止まってしまう）
     return new Promise((ok, ng) => {
-      let got = [], quiet, limit, again, over = false, rec = null, tries = 0; const subs = [];
+      let got = [], quiet, limit, again, slow, over = false, rec = null, tries = 0; const subs = [];
       const away = () => { if (document.visibilityState === 'hidden') end(); };
       const end = err => {
-        if (over) return; over = true; endHear = null; clearTimeout(quiet); clearTimeout(limit); clearTimeout(again); document.removeEventListener('visibilitychange', away);
-        try { if (R) Promise.resolve(R.stop()).catch(() => {}); else if (rec) { const r = rec; r.onresult = r.onerror = r.onstart = null; if (!r.ended) { const w = busy = new Promise(f => { r.onend = f; setTimeout(f, 700); }).then(() => { if (busy === w) busy = null; }); r.abort(); } } } catch (e) {}
+        if (over) return; over = true; endHear = null; clearTimeout(quiet); clearTimeout(limit); clearTimeout(again); clearTimeout(slow); document.removeEventListener('visibilitychange', away);
+        try { if (R) Promise.resolve(R.stop()).catch(() => {}); else if (rec) { const r = rec; r.onresult = r.onerror = r.onstart = r.onaudiostart = null; if (!r.ended) { const w = busy = new Promise(f => { r.onend = f; setTimeout(f, 700); }).then(() => { if (busy === w) busy = null; }); r.abort(); } } } catch (e) {}
         subs.forEach(s => Promise.resolve(s).then(x => x && x.remove()).catch(() => {}));
         got.length ? ok(got) : ng(new Error(err || 'none'));
       };
       // 時間を数えるのは、マイクが動きだしてから（はじめての「許可しますか」を 読んでいる間は 数えない）
       const from = ms => { clearTimeout(limit); limit = setTimeout(end, ms); };
-      const take = l => { if (over || !l) return; l = l.filter(Boolean); if (!l.length) return; got = l; clearTimeout(quiet); quiet = setTimeout(end, 1500); };
+      const take = l => { if (over || !l) return; l = l.filter(Boolean); if (!l.length) return; got = l; clearTimeout(slow); tell('text', l[0]); clearTimeout(quiet); quiet = setTimeout(end, 1500); };
       endHear = () => end(); document.addEventListener('visibilitychange', away);
       if (R) {
         from(10000); subs.push(R.addListener('partialResults', e => take(e.matches)));
@@ -106,7 +109,9 @@ const Native = (() => {
       const go = () => {
         if (over) return; const r = rec = new Rec(), t0 = Date.now(); let began = 0; tries++;
         r.lang = 'ja-JP'; r.interimResults = true; r.maxAlternatives = 5; from(60000);
-        r.onstart = () => { began = Date.now(); from(10000); };
+        clearTimeout(slow); slow = setTimeout(() => tell('slow'), 5000); // 5秒 返事がなければ、べつの入れ方も 見せる（聞くのは 続ける）
+        // 10秒 何も来なければ 止めて、のこりの文字を 少しだけ待つ（止めてから 文字をくれる iPhone がある）
+        r.onstart = r.onaudiostart = () => { if (began) return; began = Date.now(); clearTimeout(limit); limit = setTimeout(() => { try { r.stop(); } catch (e) {} from(1500); }, 10000); };
         r.onresult = e => { const all = [...e.results], z = all[all.length - 1], join = all.length > 1 ? [all.map(x => x[0].transcript).join('')] : []; take([...join, ...[...z].map(x => x.transcript)]); if (z.isFinal && got.length) end(); };
         r.onerror = e => { if (/not-allowed|audio-capture/.test(e.error)) end('denied'); }; // ほかは onend で
         r.onend = () => { r.ended = true; if (over || r !== rec) return; if (!got.length && tries < 3 && Date.now() - (began || t0) < 2500) again = setTimeout(go, 300); else end(); }; // 始まってすぐ止まったときは、自分で やりなおす
@@ -132,5 +137,5 @@ const Native = (() => {
   }
   const apple = /iPad|iPhone|Mac/.test(navigator.userAgent);
   const mapUrl = (lat, lon, name) => apple ? `https://maps.apple.com/?ll=${lat},${lon}&q=${encodeURIComponent(name)}` : `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
-  return { isApp, isSite, awake, canSave, print, wake, init, askNotify, notifyAt, cancel, here, track, untrack, mapUrl, alertNow, canSpeak, hasVoice, speak, hush, canHear, hear, unhear, tipPrices, tip };
+  return { isApp, isSite, awake, canSave, print, wake, init, askNotify, notifyAt, cancel, here, track, untrack, mapUrl, alertNow, canSpeak, hasVoice, speak, hush, canHear, hearsWell, hear, unhear, tipPrices, tip };
 })();

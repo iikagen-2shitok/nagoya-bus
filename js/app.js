@@ -132,7 +132,7 @@ function nextBus(d, stop) {
   const m = mins(d), c = poleCode(d.pole), f = floor(d.pole);
   return btn('stop', `<span class="nx"><span class="arr">${arrive(m)}</span>${c ? `<span class="at"><span class="pole"><small>${J('{乗|の}り{場|ば}')}</small>${esc(c)}</span>${f ? `<span class="floor">${J(f)}</span>` : ''}</span>` : ''}<span>${headN(d.head)}</span><span class="sub">${routeN(d.route)}　<span class="nw">${C.hhmm(d.t)}</span></span></span>`, '', `data-v="${stop}"`);
 }
-let hearing = '';
+let hearing = '', ask = null, micBad = false; // micBad: この スマホでは 聞きとりが 動かなかった
 const micBtn = id => Native.canHear() ? btn('mic', icon('mic') + `<span>${J(hearing === id ? '{聞|き}いています' : '{音声|おんせい}で {入力|にゅうりょく}')}</span>`, 'ear mic' + (hearing === id ? ' on' : ''), `data-v="${id}" aria-live="polite"`) : '';
 const search = (id, label, val) => `<label for="${id}">${J(label)}</label><input type="search" id="${id}" value="${esc(val || '')}" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${P('れい：おおぞね、ozone')}">${id === 'q-place' ? '' : micBtn(id)}<div class="list" id="${id}-r"></div>`;
 // いつもの・近く・お気に入りの画面の いちばん上: 右上に「音声で入力」、聞こえたバス停は 題のすぐ下に出す
@@ -364,14 +364,15 @@ function render(focus, quiet) {
 }
 function go(p, o = {}) { Native.unhear(); cur().y = scrollY; stack.push({ p, ...o }); render(true); scrollTo(0, 0); }
 function goBack() { Native.hush(); Native.unhear(); if ($('#alert').hidden === false) return closeAlert(); if (stack.length > 1) stack.pop(); render(true); scrollTo(0, cur().y || 0); }
-function goTop() { Native.hush(); Native.unhear(); $('#alert').hidden = true; stack = [{ p: 'home' }]; render(true); scrollTo(0, 0); }
+function goTop() { Native.hush(); endVoice(); $('#alert').hidden = true; stack = [{ p: 'home' }]; render(true); scrollTo(0, 0); }
 const inPlace = f => { f(cur()); render(); };
 function results(e) {
-  const v = cur(), box = $('#' + e.id + '-r'); if (!box) return; v.q = e.id === 'q-place' ? v.q : e.value;
+  const v = cur(), box = $('#' + e.id + '-r'); if (!box) return; v.q = /place|voice/.test(e.id) ? v.q : e.value;
   if (!e.value.trim()) { box.innerHTML = ''; return; }
-  const l = C.search(e.value.trim(), e.id === 'q-dest' ? C.reachable(v.id) : null).slice(0, 12);
-  const act = { 'q-dest': 'dest', 'q-fav': 'addfav', 'q-place': 'place' }[e.id];
-  box.innerHTML = l.length ? l.map(i => stopBtn(act, i)).join('') : none(e.id === 'q-dest' ? 'ここから {乗|の}りかえなしで {行|い}ける バス{停|てい}は {見|み}つかりません。' : '{見|み}つかりません。ひらがなで ためしてください。', 'surprise');
+  const byVoice = e.id === 'q-voice', among = byVoice ? ask && ask.among : e.id === 'q-dest' ? C.reachable(v.id) : null;
+  const l = C.search(byVoice ? heard([e.value.trim()], among) : e.value.trim(), among).slice(0, byVoice ? 5 : 12);
+  const act = { 'q-dest': 'dest', 'q-fav': 'addfav', 'q-place': 'place', 'q-voice': among ? 'dest' : v.p === 'near' ? 'place' : 'addfav' }[e.id];
+  box.innerHTML = l.length ? l.map(i => stopBtn(act, i)).join('') : none(among ? 'ここから {乗|の}りかえなしで {行|い}ける バス{停|てい}は {見|み}つかりません。' : '{見|み}つかりません。ひらがなで ためしてください。', 'surprise');
 }
 async function locate() {
   locating = true; locFail = false;
@@ -397,19 +398,32 @@ function heard(l, among) {
   for (const f of [t => t.trim(), cut, t => cut(t).replace(/駅(前)?$/, '')]) for (const t of l) { const q = f(t); if (q && C.search(q, among).length) return q; }
   return cut(l[0]) || l[0];
 }
+function voicePanel(id) {
+  const a = $('#alert'); a.className = 'mini voice';
+  a.innerHTML = `<div class="box"><div id="v-say" role="status"></div><input type="search" id="q-voice" aria-label="${P('バス{停|てい}の{名前|なまえ}')}" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${P('れい：おおぞね、ozone')}"><div class="list" id="q-voice-r"></div>${btn('again', icon('mic') + `<span>${J('もういちど {話|はな}す')}</span>`, 'ear', `data-v="${id}"`)}${btn('closealert', J('← もどる'))}</div>`; a.hidden = false;
+}
+function voiceSay(k, t) {
+  const on = k === 'on' || k === 'text', a = $('#alert'), h = on ? '{聞|き}いています' : k === 'denied' ? 'マイクが {使|つか}えません' : k === 'none' ? '{聞|き}きとれませんでした' : 'キーボードで {話|はな}せます'; a.classList.toggle('on', on);
+  $('#v-say').innerHTML = `<h2 id="alert-t">${on ? icon('mic') : ''}<span>${J(h)}</span></h2><p>${k === 'text' ? `「${esc(t)}」` : J(on ? 'バス{停|てい}の{名前|なまえ}を {話|はな}してください。' : '{下|した}の {白|しろ}い らんを {押|お}して、キーボードの マイクの しるしを {押|お}すと、{声|こえ}で {入|い}れられます。')}</p>`;
+}
 const act = {
   // 声で入れる: 聞こえた文字から バス停をさがして、下に出す（えらぶのは 本人）
+  // 声が とどかない スマホでも 入れられるように、同じ画面に 文字のらんも 出す（キーボードの マイクで 話せる）
   async mic(e) {
     const id = e.v, show = () => { const b = document.querySelector(`.mic[data-v="${id}"]`); if (b) b.outerHTML = micBtn(id); };
-    if (hearing) return Native.unhear();
-    const among = id === 'q-dest' ? C.reachable(cur().id) : null, page = cur(); let l = [], err = '';
+    const page = cur(), me = ask = { id, among: id === 'q-dest' ? C.reachable(page.id) : null }; let l = [], err = '';
+    const keys = !e.f && (micBad || !Native.hearsWell()); voicePanel(id);
+    if (keys) { voiceSay('key'); return $('#q-voice').focus(); }
     // 聞きまちがいを へらすヒント（iPhone）: 行けるバス停か、近くのバス停の名前
-    const hint = [...(among || (place ? C.near(place.lat, place.lon, 5000).map(x => x.stop) : D.stops.keys()))].slice(0, 100).map(i => D.stops[i][0]);
-    hearing = id; show();
-    try { l = await Native.hear(hint); } catch (x) { err = x.message; }
-    hearing = ''; show(); if (cur() !== page) return;
-    if (err) return showAlert(err === 'denied' ? 'マイクが {使|つか}えません' : '{聞|き}きとれませんでした', J(err === 'denied' ? 'キーボードの マイクの しるしを {押|お}しても、{声|こえ}で {入|い}れられます。' : 'もういちど、バス{停|てい}の{名前|なまえ}だけを ゆっくり {話|はな}してください。'), err === 'denied' ? '' : btn('again', icon('mic') + `<span>${J('もういちど {話|はな}す')}</span>`, 'ear', `data-v="${id}"`), err === 'denied' ? 'cry' : 'b-think');
-    const q = heard(l, among); if (id === 'q-top') { page.heard = q; render(); return scrollTo(0, 0); }
+    const hint = [...(me.among || (place ? C.near(place.lat, place.lon, 5000).map(x => x.stop) : D.stops.keys()))].slice(0, 100).map(i => D.stops[i][0]);
+    hearing = id; show(); voiceSay('on');
+    try { l = await Native.hear(hint, (k, t) => { if (k === 'slow') micBad = true; if (ask === me && !me.typing) voiceSay(k, t); }); } catch (x) { err = x.message; }
+    if (ask !== me) { if (!ask) { hearing = ''; show(); } return; }
+    hearing = ''; show();
+    if (me.typing) return;
+    if (err) { micBad = true; return voiceSay(err); }
+    micBad = false; ask = null; $('#alert').hidden = true; if (cur() !== page) return;
+    const q = heard(l, me.among); if (id === 'q-top') { page.heard = q; render(); return scrollTo(0, 0); }
     const box = $('#' + id); box.value = q; results(box); if (id !== 'q-place') page.q = q; $(`#${id}-r`).scrollIntoView({ block: 'nearest' });
   },
   usual: e => go('usual', { i: +e.v }),
@@ -424,7 +438,7 @@ const act = {
     else if (r === 'fail') showAlert('チップが できませんでした', J('お{金|かね}は かかっていないか、App Storeなどの {購入|こうにゅう}の {記録|きろく}で たしかめてください。'), '', 'cry');
   },
   retry: () => location.reload(), back: goBack, top: goTop,
-  again(e) { $('#alert').hidden = true; act.mic(e); }, near: () => go('near'), favs: () => go('favs'), shops: () => go('shops'), tickets: () => go('tickets'), routes: () => go('routes'), group(e) { const l = routeGroups()[e.v]; l.length > 1 ? go('group', { id: e.v }) : go('route', { id: l[0] }); }, terminals: () => go('terminals'), terminal: e => go('terminal', { id: e.v }), settings: () => go('settings'), about: () => go('about'), privacy: () => go('privacy'),
+  again: e => act.mic({ v: e.v, f: 1 }), near: () => go('near'), favs: () => go('favs'), shops: () => go('shops'), tickets: () => go('tickets'), routes: () => go('routes'), group(e) { const l = routeGroups()[e.v]; l.length > 1 ? go('group', { id: e.v }) : go('route', { id: l[0] }); }, terminals: () => go('terminals'), terminal: e => go('terminal', { id: e.v }), settings: () => go('settings'), about: () => go('about'), privacy: () => go('privacy'),
   stop: e => go('stop', { id: +e.v }), route: e => go('route', { id: +e.v }), paper: e => go('paper', { id: +e.v }), time: e => go('time', { id: +e.v, key: e.k }),
   // 路線の画面から: その便の時刻表をすぐ出す。終点（乗れない所）は、そこから出る便の一覧
   rstop(e) { const l = C.lines(+e.v).filter(l => l.route === +e.r && l.head === +e.h), x = l.find(l => l.pole === +e.p) || l[0]; x ? go('time', { id: +e.v, key: x.key }) : go('paper', { id: +e.v, end: 1 }); },
@@ -495,8 +509,11 @@ function showAlert(t, b, extra = '', img = '', big = false) {
   const a = $('#alert'); a.className = big ? '' : 'mini';
   a.innerHTML = `<div class="box">${img ? pic(img) : ''}<h2 id="alert-t">${J(t)}</h2>${b ? `<p>${b}</p>` : ''}${extra}${btn('closealert', J(big ? 'わかった' : '← もどる'))}</div>`; a.hidden = false; a.querySelector('button').focus();
 }
-function closeAlert() { $('#alert').hidden = true; if (ride && ride.done) stopRide(); render(); }
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act[b.dataset.a](b.dataset); });
+function endVoice() { ask = null; hearing = ''; Native.unhear(); }
+function closeAlert() { endVoice(); $('#alert').hidden = true; if (ride && ride.done) stopRide(); render(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { if (b.closest('#q-voice-r')) { endVoice(); $('#alert').hidden = true; } act[b.dataset.a](b.dataset); } });
+// 文字のらんを 押したら、キーボードの マイクと ぶつからないように 聞くのを やめる
+document.addEventListener('focusin', e => { if (e.target.id === 'q-voice' && ask && !ask.typing) { ask.typing = true; Native.unhear(); voiceSay('key'); } });
 document.addEventListener('input', e => { if (/^q-/.test(e.target.id)) results(e.target); });
 let shown = '';
 function tick() { const m = C.hhmm(now().getHours() * 60 + now().getMinutes()); bar(); if (m !== shown) { shown = m; if (!/^q-/.test((document.activeElement || {}).id || '') && $('#alert').hidden && ['home', 'stop', 'favs', 'usual', 'marks'].includes(cur().p)) render(false, true); } }

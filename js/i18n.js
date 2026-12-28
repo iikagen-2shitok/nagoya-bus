@@ -304,6 +304,10 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 %1 が 近いかもしれません。外や 放送で たしかめてください。|%1 may be near. Please check outside or listen to the announcements.|%1 정류장이 가까울 수 있습니다. 밖이나 안내 방송으로 확인해 주세요.|可能快到 %1 了。请看窗外或听广播确认。|可能快到 %1 了。請看窗外或聽廣播確認。
 時刻表の 時間で 知らせています。外や バスの 放送で たしかめてください。|This alert follows the timetable. Please check outside or listen to the bus announcements.|시간표 시각에 맞춘 알림입니다. 밖이나 버스 안내 방송으로 확인해 주세요.|此提醒依据时刻表。请看窗外或听车内广播确认。|此提醒依據時刻表。請看窗外或聽車內廣播確認。
 最後に 直した日|Last updated|마지막 수정일|最后更新日期|最後更新日期
+キーボードで 話せます|Speak with your keyboard|키보드로 말할 수 있습니다|可以用键盘语音输入|可以用鍵盤語音輸入
+バス停の名前を 話してください。|Say the stop name.|정류장 이름을 말해 주세요.|请说出车站名称。|請說出站牌名稱。
+バス停の名前|Stop name|정류장 이름|车站名称|站牌名稱
+下の 白い らんを 押して、キーボードの マイクの しるしを 押すと、声で 入れられます。|Tap the white box below, then tap the microphone on your keyboard and speak.|아래 흰 칸을 누르고 키보드의 마이크 표시를 누르면 음성으로 입력할 수 있습니다.|点按下面的白色框，再点按键盘上的麦克风，即可语音输入。|點按下面的白色框，再點按鍵盤上的麥克風，即可語音輸入。
 トップに もどる|Top page|처음 화면으로|返回首页|返回首頁
 もういちど 話す|Speak again|다시 말하기|再说一次|再說一次
 ことば|Language|언어|语言|語言`;
