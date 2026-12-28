@@ -82,7 +82,7 @@ const Native = (() => {
   // iPhone・iPad の ブラウザでは、中に あっても 動かないことがある（返事が まったく来ない）。そのときは キーボードの マイクで 入れる
   const touchApple = /iPad|iPhone/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const canHear = () => !!((isApp && P.SpeechRecognition) || (!isApp && (Rec || touchApple)));
-  const hearsWell = () => isApp || !!(Rec && !navigator.standalone); // ホーム画面に置いた形では 動かない
+  const hearsWell = () => isApp || !!(Rec && !touchApple); // iPhone・iPad の ブラウザは、本物で ためして 聞きとれなかった。はじめから キーボードの マイクで
   const unhear = () => { if (endHear) endHear(); };
   async function hear(hints, tell = () => {}) {
     unhear(); hush(); const R = isApp ? P.SpeechRecognition : null;

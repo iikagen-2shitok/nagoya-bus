@@ -400,7 +400,7 @@ function heard(l, among) {
 }
 function voicePanel(id) {
   const a = $('#alert'); a.className = 'mini voice';
-  a.innerHTML = `<div class="box"><div id="v-say" role="status"></div><input type="search" id="q-voice" aria-label="${P('バス{停|てい}の{名前|なまえ}')}" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${P('れい：おおぞね、ozone')}"><div class="list" id="q-voice-r"></div>${btn('again', icon('mic') + `<span>${J('もういちど {話|はな}す')}</span>`, 'ear', `data-v="${id}"`)}${btn('closealert', J('← もどる'))}</div>`; a.hidden = false;
+  a.innerHTML = `<div class="box"><div id="v-say" role="status"></div><input type="search" id="q-voice" aria-label="${P('バス{停|てい}の{名前|なまえ}')}" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${P('れい：おおぞね、ozone')}"><div class="list" id="q-voice-r"></div>${Native.hearsWell() ? btn('again', icon('mic') + `<span>${J('もういちど {話|はな}す')}</span>`, 'ear', `data-v="${id}"`) : ''}${btn('closealert', J('← もどる'))}</div>`; a.hidden = false;
 }
 function voiceSay(k, t) {
   const on = k === 'on' || k === 'text', a = $('#alert'), h = on ? '{聞|き}いています' : k === 'denied' ? 'マイクが {使|つか}えません' : k === 'none' ? '{聞|き}きとれませんでした' : 'キーボードで {話|はな}せます'; a.classList.toggle('on', on);
