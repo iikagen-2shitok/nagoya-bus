@@ -393,7 +393,7 @@ function goBack() { Native.hush(); Native.unhear(); if ($('#alert').hidden === f
 function goTop() { Native.hush(); endVoice(); $('#alert').hidden = true; stack = [{ p: 'home' }]; render(true); scrollTo(0, 0); }
 const inPlace = f => { f(cur()); render(); };
 // 番号が合うバス。言葉に数字がなければ、バス停が見つからないときだけ（「栄」で 栄11 などが ならばないように）
-const findRoute = (q, stops) => { const l = C.searchRoute(q); return stops && !/[0-9０-９一二三四五六七八九十]/.test(q) ? [] : l; };
+const findRoute = (q, stops) => { const l = C.searchRoute(q); return stops && !/.[0-9０-９一二三四五六七八九十]/.test(q) ? [] : l; };
 const routeBtn = i => btn('route', `<span class="split"><span><span class="no">${routeN(i)}</span></span><span class="sub">${J('このバスを {見|み}る')}</span></span>`, '', `data-v="${i}"`);
 // 画面を見ない人へ: さがした結果の数を、打ちおわってから 声で知らせる
 let sayT; const tellCount = (byVoice, n) => { clearTimeout(sayT); sayT = setTimeout(() => { const e = $(byVoice ? '#v-live' : '#live'); if (e) e.textContent = n ? P('%1こ {見|み}つかりました').replace('%1', n) : P('{見|み}つかりません'); }, 900); };
@@ -426,10 +426,10 @@ async function loadPrices() {
 }
 // 「えーと、栄のバス停まで お願いします」のような言い方からも、バス停の名前を取り出す
 // ふつうに さがして なければ、読みで さがす
-// 候補を 5こまで。ぴったりでなくても、似ている名前を たして ならべる。5こより多いときは「ほかの◯こも 見る」
+// 候補を 5こまで。ぴったりでなくても、似ている名前を たして ならべる。9こからは「ほかの◯こも 見る」
 let more = '';
 function cands(word, among, rs, typed, all) {
-  const q = heard([word], among), sure = C.search(word, among), hits = rs.length ? C.search(q, among) : typed && sure.length ? sure : C.search(q, among), hit = all ? hits : hits.slice(0, 5);
+  const q = heard([word], among), sure = C.search(word, among), hits = rs.length ? C.search(q, among) : typed && sure.length ? sure : C.search(q, among), hit = all || hits.length <= 8 ? hits : hits.slice(0, 5); // 8こまでは全部。9こからは 5こ＋ボタン
   // 乗りかえなしで行けないバス停を さがしたとき: 行ける中で、そのバス停に近い所を ならべる
   const far = among && !hit.length && !rs.length ? [word, q].map(t => C.search(t)[0]).find(i => i != null && among.size && !among.has(i)) : undefined;
   const round = far === undefined ? [] : C.near(...C.center(far), 2000).map(x => x.stop).filter(i => among.has(i)).slice(0, 5);
