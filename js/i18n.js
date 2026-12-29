@@ -321,7 +321,7 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 漢字の読み|Kanji readings|한자 읽기|汉字读音|漢字讀音
 押して さがす|Tap to search|눌러서 찾기|点按查找|點按尋找
 トップに もどる|Top page|처음 화면으로|返回首页|返回首頁
-もういちど 話す|Speak again|다시 말하기|再说一次|再說一次
+押して 話す|Tap and speak|눌러서 말하기|点按说话|點按說話
 ことば|Language|언어|语言|語言`;
 const I18N = (() => {
   const t = { en: {}, ko: {}, zhs: {}, zht: {} };

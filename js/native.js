@@ -82,6 +82,7 @@ const Native = (() => {
   // iPhone・iPad の ブラウザでは、中に あっても 動かないことがある（返事が まったく来ない）。そのときは キーボードの マイクで 入れる
   const touchApple = /iPad|iPhone/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const canHear = () => !!((isApp && P.SpeechRecognition) || (!isApp && (Rec || touchApple)));
+  const canTry = () => isApp || !!Rec;
   const hearsWell = () => isApp || !!(Rec && !touchApple); // iPhone・iPad の ブラウザは、本物で ためして 聞きとれなかった。はじめから キーボードの マイクで
   const unhear = () => { if (endHear) endHear(); };
   async function hear(hints, tell = () => {}) {
@@ -137,5 +138,5 @@ const Native = (() => {
   }
   const apple = /iPad|iPhone|Mac/.test(navigator.userAgent);
   const mapUrl = (lat, lon, name) => apple ? `https://maps.apple.com/?ll=${lat},${lon}&q=${encodeURIComponent(name)}` : `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
-  return { isApp, isSite, awake, canSave, print, wake, init, askNotify, notifyAt, cancel, here, track, untrack, mapUrl, alertNow, canSpeak, hasVoice, speak, hush, canHear, touchApple, hearsWell, hear, unhear, tipPrices, tip };
+  return { isApp, isSite, awake, canSave, print, wake, init, askNotify, notifyAt, cancel, here, track, untrack, mapUrl, alertNow, canSpeak, hasVoice, speak, hush, canHear, touchApple, canTry, hearsWell, hear, unhear, tipPrices, tip };
 })();

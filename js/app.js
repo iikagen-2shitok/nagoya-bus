@@ -133,7 +133,7 @@ function nextBus(d, stop) {
   const m = mins(d), c = poleCode(d.pole), f = floor(d.pole);
   return btn('stop', `<span class="nx"><span class="arr">${arrive(m)}</span>${c ? `<span class="at"><span class="pole"><small>${J('{乗|の}り{場|ば}')}</small>${esc(c)}</span>${f ? `<span class="floor">${J(f)}</span>` : ''}</span>` : ''}<span>${headN(d.head)}</span><span class="sub">${routeN(d.route)}　<span class="nw">${C.hhmm(d.t)}</span></span></span>`, '', `data-v="${stop}"`);
 }
-const koeLog = []; ['focusin', 'focusout', 'beforeinput', 'input'].forEach(t => document.addEventListener(t, e => { if (/^k\d$/.test(e.target.id)) koeLog.push([e.target.id, { focusin: 'F', focusout: 'B', beforeinput: 'b', input: 'i' }[t]]); }));
+let koe4 = { text: '', log: [] }; const koeLog = []; ['focusin', 'focusout', 'input'].forEach(t => document.addEventListener(t, e => { if (/^k\d$/.test(e.target.id)) koeLog.push([e.target.id, t === 'input' ? `${(e.inputType || '?').replace('insert', '')}:${e.data || ''}` : { focusin: 'F', focusout: 'B' }[t]]); }));
 let hearing = '', ask = null, micBad = false; // micBad: この スマホでは 聞きとりが 動かなかった
 const micBtn = id => Native.canHear() ? btn('mic', icon('mic') + `<span>${J(hearing === id ? '{聞|き}いています' : '{音声|おんせい}で {入力|にゅうりょく}')}</span>`, 'ear mic' + (hearing === id ? ' on' : ''), `data-v="${id}" aria-live="polite"`) : '';
 const search = (id, label, val) => `<label for="${id}">${J(label)}</label><input type="text" enterkeyhint="search" id="${id}" value="${esc(val || '')}" autocomplete="off" placeholder="${P('れい：おおぞね、ozone')}">${id === 'q-place' ? '' : micBtn(id)}<div class="list" id="${id}-r"></div>`;
@@ -317,7 +317,7 @@ const pages = {
       : none(tipFail ? 'いまは チップを {使|つか}えません。あとで もういちど ひらいてください。' : '{読|よ}みこんでいます', tipFail ? 'cry' : 'cap')}`;
   },
   koe() { // 声のテスト（?koe をつけて開いたときだけ）: どの らんなら 声が入るかを たしかめる。アプリの しくみは 何も つながない
-    return title('{声|こえ}の テスト') + `<p>${J('3つの らんを {順番|じゅんばん}に {押|お}して、キーボードの マイクで 「さかえ」と {話|はな}してください。{終|お}わったら、いちばん{下|した}の ボタンを {押|お}してください。')}</p>${[1, 2, 3].map(n => `<section class="card"><label for="k${n}">${J('らん')} ${n}</label>${n === 1 ? '<textarea id="k1" rows="1"></textarea>' : n === 2 ? '<input type="text" id="k2">' : '<input type="search" id="k3" autocomplete="off" autocorrect="off" spellcheck="false">'}</section>`).join('')}${btn('koe', J('けっかを {見|み}る'), 'go')}<div id="koe-r" role="status"></div>`;
+    return title('{声|こえ}の テスト') + `<p>${J('らん 1で、キーボードの マイクを {押|お}して 「さかえ」と {話|はな}してください。つぎに らん 4を {押|お}して、もういちど {話|はな}してください。{終|お}わったら、いちばん{下|した}の ボタンを {押|お}してください。')}</p>${[1, 2, 3].map(n => `<section class="card"><label for="k${n}">${J('らん')} ${n}</label>${n === 1 ? '<textarea id="k1" rows="1"></textarea>' : n === 2 ? '<input type="text" id="k2">' : '<input type="search" id="k3" autocomplete="off" autocorrect="off" spellcheck="false">'}</section>`).join('')}<section class="card"><p>${J('らん')} 4</p>${btn('koe4', icon('mic') + `<span>${J('ここを {押|お}して、すぐ 「さかえ」と {話|はな}す')}</span>`, 'ear')}<p id="k4" role="status"></p></section>${btn('koe', J('けっかを {見|み}る'), 'go')}<div id="koe-r" role="status"></div>`;
   },
   langs() { return back() + title('ことば', 'happy') + `<div class="list">${LANGS.map(([k, n, h]) => btn('setlang', `<span lang="${h}">${J2(n)}</span>`, k === lang ? 'on big' : 'big', `data-v="${k}" aria-pressed="${k === lang}"`)).join('')}</div>`; },
   about() {
@@ -418,7 +418,7 @@ function heard(l, among) {
 }
 function voicePanel(id) {
   const a = $('#alert'); a.className = 'mini voice';
-  a.innerHTML = `<div class="box"><div id="v-say" role="status"></div><textarea id="q-voice" rows="1" aria-label="${P('バス{停|てい}の{名前|なまえ}')}" placeholder="${P('れい：おおぞね、ozone')}"></textarea><div class="list" id="q-voice-r"></div>${Native.hearsWell() ? btn('again', icon('mic') + `<span>${J('もういちど {話|はな}す')}</span>`, 'ear', `data-v="${id}"`) : ''}${btn('closealert', J('← もどる'))}</div>`; a.hidden = false;
+  a.innerHTML = `<div class="box"><div id="v-say" role="status"></div><textarea id="q-voice" rows="1" aria-label="${P('バス{停|てい}の{名前|なまえ}')}" placeholder="${P('れい：おおぞね、ozone')}"></textarea><div class="list" id="q-voice-r"></div>${Native.canTry() ? btn('again', icon('mic') + `<span>${J('{押|お}して {話|はな}す')}</span>`, 'ear', `data-v="${id}"`) : ''}${btn('closealert', J('← もどる'))}</div>`; a.hidden = false;
 }
 function voiceSay(k, t) {
   const on = k === 'on' || k === 'text', a = $('#alert'), h = on ? '{聞|き}いています' : k === 'denied' ? 'マイクが {使|つか}えません' : k === 'none' ? '{聞|き}きとれませんでした' : 'バス{停|てい}を さがす'; a.classList.toggle('on', on);
@@ -469,7 +469,14 @@ const act = {
   addfav(e) { const i = +e.v, p = cur().p; cur().heard = ''; const m = cur().m || p === 'marks', L = m ? marks : favs, full = !L.includes(i) && L.length >= (m ? MARKS : MAX), n = L.includes(i) ? (p === 'pickfav' && !e.keep ? L.filter(x => x !== i) : L) : L.length < (m ? MARKS : MAX) ? [...L, i] : L; if (m) marks = n; else favs = n; saveFav(); const q = $('#q-fav'); if (q) q.value = ''; cur().q = ''; document.activeElement.blur(); render(); scrollTo(0, 0); if (full) showAlert('いっぱいです', J(m ? '10こ {入|はい}っています。{変|か}えるときは、どれかを {外|はず}してください。' : '3つ {入|はい}っています。{変|か}えるときは、どれかを {外|はず}してください。')); },
   mark(e) { const i = +e.v; if (!marks.includes(i) && marks.length >= MARKS) return go('pickfav', { m: 1 }); marks = marks.includes(i) ? marks.filter(x => x !== i) : [...marks, i]; saveFav(); render(); },
   marks: () => go('marks'), pickmark: () => go('pickfav', { m: 1 }),
-  koe() { $('#koe-r').innerHTML = `<section class="card">${[1, 2, 3].map(n => `<p>${J('らん')} ${n}：<b>${$('#k' + n).value ? '○ 「' + esc($('#k' + n).value) + '」' : '×'}</b>（${koeLog.filter(x => x[0] === 'k' + n).map(x => x[1]).join(' ').slice(-60)}）</p>`).join('')}<p class="sub">${esc(navigator.userAgent)}${navigator.standalone ? ' standalone' : ''}</p></section>`; $('#koe-r').scrollIntoView({ block: 'nearest' }); },
+  koe4() { // ブラウザの聞きとりを そのまま動かして、どこまで進んだかを 書く
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition, out = t => { $('#k4').textContent = t; }; koe4 = { text: '', log: [] }; if (!Rec) { koe4.log.push('なし'); return out('この ブラウザには ありません'); }
+    const r = new Rec(), t0 = Date.now(), me = koe4, put = x => { if (me.log.length < 25) me.log.push(x + ((Date.now() - t0) / 1000).toFixed(1)); }; r.lang = 'ja-JP'; r.interimResults = true;
+    ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'audioend', 'end'].forEach(n => r.addEventListener(n, () => { put(n); if (n === 'start') out('聞いています'); if (n === 'end' && !me.text) out('終わりました'); }));
+    r.onerror = e => put('error=' + e.error + ' '); r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(''); if (t) { me.text = t; out(t); } put('result'); };
+    out('はじめています'); try { r.start(); } catch (e) { put('throw=' + e.name + ' '); } setTimeout(() => { try { r.stop(); } catch (e) {} }, 9000);
+  },
+  koe() { $('#koe-r').innerHTML = `<section class="card">${[1, 2, 3].map(n => `<p>${J('らん')} ${n}：<b>${$('#k' + n).value ? '○ 「' + esc($('#k' + n).value) + '」' : '×'}</b>（${esc(koeLog.filter(x => x[0] === 'k' + n).map(x => x[1]).join(' ').slice(-90))}）</p>`).join('')}<p>${J('らん')} 4：<b>${koe4.text ? '○ 「' + esc(koe4.text) + '」' : '×'}</b>（${esc(koe4.log.join(' '))}）</p><p class="sub">${esc(navigator.userAgent)}${navigator.standalone ? ' standalone' : ''}</p></section>`; $('#koe-r').scrollIntoView({ block: 'nearest' }); },
   search: () => go('search'), from(e) { inPlace(v => { v.id = +e.v; v.q = ''; }); const c = app.querySelectorAll('.card')[1]; c.tabIndex = -1; c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'nearest' }); }, refrom: () => { inPlace(v => { v.id = null; v.q = ''; }); scrollTo(0, 0); },
   dest(e) { const n = D.stops[+e.v][0]; store.set('dests', [n, ...store.list('dests', x => isName(x) && x !== n)].slice(0, 12)); if (cur().p === 'search') { cur().q = ''; return go('stop', { id: cur().id, dest: +e.v }); } inPlace(v => { v.dest = +e.v; v.q = ''; if (e.s) { v.sel = e.s; v.line = e.s.split('@')[0]; } else v.line = v.sel = null; }); document.activeElement.blur(); const c = app.querySelector('.stops .end') || app.querySelector('.card'); if (c) { c.tabIndex = -1; c.focus({ preventScroll: true }); c.scrollIntoView({ block: e.s ? 'center' : 'start' }); } },
   redo: () => inPlace(v => { v.dest = v.line = v.sel = null; v.more = false; }), redoline: () => inPlace(v => v.line = v.sel = null), more: () => inPlace(v => v.more = true),
