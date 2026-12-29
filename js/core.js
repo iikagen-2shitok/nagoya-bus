@@ -76,6 +76,16 @@ const Core = (() => {
     }
     return [...m.values()].sort((a, b) => (+D.poles[a.pole][1] || 99) - (+D.poles[b.pole][1] || 99) || a.route - b.route || a.head - b.head);
   }
+  // バス停から出る「便名・行き先・終点」と本数。本数の多い順
+  function goes(stop) {
+    const m = new Map();
+    for (const [pat, pos] of at[stop]) {
+      const p = D.pats[pat]; if (pos === p[2].length - 1) continue;
+      const k = p[0] + '/' + p[1]; if (!m.has(k)) m.set(k, { route: p[0], head: p[1], end: stopOf(p[2][p[2].length - 1]), n: 0 });
+      m.get(k).n += D.trips[pat].reduce((a, x) => a + x[1].length / 2, 0);
+    }
+    return [...m.values()].sort((a, b) => b.n - a.n);
+  }
   // 時刻表: [平日, 土曜, 日曜・休日] ごとに {時: [分...]}
   function timetable(line) {
     const col = D.cal.map(([n]) => n.startsWith('平日') ? 0 : n.startsWith('土曜') ? 1 : 2), res = [{}, {}, {}];
@@ -256,6 +266,6 @@ const Core = (() => {
   }
 
   const hhmm = t => { t = ((t % 1440) + 1440) % 1440; return Math.floor(t / 60) + ':' + pad(t % 60); };
-  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, town, guess, similar, similarRoute, searchRoute, newRide, rideStep, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
+  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, goes, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, town, guess, similar, similarRoute, searchRoute, newRide, rideStep, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

@@ -1,7 +1,7 @@
 // 公開の前に決めるもの。からの項目は、画面に出ない（押しても動かないボタンを作らないため）
 'use strict';
 const CONFIG = {
-  build: 'b31ac6bfad53', // 版の印。scripts/build_sw.js が入れる
+  build: '1c1255626e52', // 版の印。scripts/build_sw.js が入れる
   nowBus: 'https://www.kotsu.city.nagoya.jp/rp/bus/stand_access.html?name=', // 交通局の「市バス接近情報」。うしろに バス停の名前を付けると、そのバス停のページがひらく。「近くの」「いつもの」「お気に入り」の一覧の横にだけ出す
   contactEmail: 'iikagen2shitok@gmail.com',      // アプリ専用の問い合わせメール
   // 運転手の動物の絵。www/img/ の中の絵の名前を書く。
