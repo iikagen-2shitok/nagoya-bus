@@ -135,7 +135,7 @@ const TABLE = `
 カフェ|Cafes|카페|咖啡店|咖啡店
 ファストフード|Fast food|패스트푸드|快餐|速食
 ファミレス|Family restaurants|패밀리 레스토랑|家庭餐厅|家庭餐廳
-薬局・ドラッグストア|Pharmacies & drugstores|약국·드러그스토어|药店・药妆店|藥局・藥妝店
+ドラッグストア|Drugstores|드러그스토어|药妆店|藥妝店
 まわりのお店|Shops nearby|주변 가게|附近的商店|附近的商店
 1km以内に ありません。|None within 1 km.|1km 이내에 없습니다.|1公里内没有。|1公里內沒有。
 お店のデータ|Shop data|가게 데이터|商店数据|商店資料

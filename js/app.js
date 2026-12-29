@@ -275,13 +275,13 @@ const pages = {
       return btn('rhead', ends(a, z, same ? headN(head) : ''), o ? 'on' : '', `data-v="${n}" aria-expanded="${o}"`) + (o ? `<div class="card">${pats.length > 1 ? `<p>${J('とまる{所|ところ}が ちがうバスが あります。')}</p><div class="list">${pats.map((p, i) => btn('way', `<span>${only(pats, p)}<span class="sub">${D.pats[p][2].length}${J('か{所|しょ}')}</span></span>`, i === k ? 'on' : '', `data-v="${i}" aria-pressed="${i === k}"`)).join('')}</div>` : ''}<h3>${J('とまるバス{停|てい}')}</h3><p class="sub">${J('バス{停|てい}を {押|お}すと、{時刻表|じこくひょう}が {出|で}ます。')}</p><ol class="stops">${D.pats[pats[k]][2].map(p => `<li>${btn('rstop', `<span>${stopN(C.stopOf(p))}</span><span class="sub">${J('{時刻表|じこくひょう}')}</span>`, '', `data-v="${C.stopOf(p)}" data-r="${v.id}" data-h="${head}" data-p="${p}"`)}</li>`).join('')}</ol></div>` : ''); }).join('')}</div>`;
   },
   shops(v) {
-    const names = ['コンビニ', 'スーパー', 'カフェ', 'ファストフード', 'ファミレス', '{薬局|やっきょく}・ドラッグストア'], sets = [[0, 1], [2, 3, 4], [5]]; v.k = v.k || 0; // ボタン3つ。中は 見出しで分ける
+    const names = ['コンビニ', 'スーパー', 'カフェ', 'ファストフード', 'ファミレス', 'ドラッグストア'], sets = [[0, 1], [2, 3, 4], [5]]; v.k = v.k || 0; // ボタンは コンビニ・カフェ・ドラッグストアの3つだけ（作り手の希望）。スーパーや ファミレスは 中の見出しで分ける
     if (!shops) return back() + title('まわりのお{店|みせ}') + none('お{店|みせ}のデータを よみこめませんでした。', 'cry') + btn('retry', J('もういちど ためす'));
     if (!place && !locating && !locFail) locate();
     let h = back() + title('まわりのお{店|みせ}');
     if (locating) return h + none('{今|いま}いる{場所|ばしょ}を {調|しら}べています', 'cap');
     if (!place) return h + none('{今|いま}いる{場所|ばしょ}が {分|わ}かりませんでした。{近|ちか}くのバス{停|てい}を {選|えら}んでください。', 'b-surprise') + chooser();
-    h += `<p>${place.stop != null ? F('%1 から', `<b>${stopN(place.stop)}</b>`) : J('{今|いま}いる{場所|ばしょ}から')} ${J('1km{以内|いない}・{近|ちか}い{順|じゅん}')}</p><div class="row kinds">${sets.map((g, i) => btn('kind', `<span>${g.map(k => J(names[k])).join('・<wbr>')}</span>`, i === v.k ? 'on' : '', `data-v="${i}" aria-pressed="${i === v.k}"`)).join('')}</div>`;
+    h += `<p>${place.stop != null ? F('%1 から', `<b>${stopN(place.stop)}</b>`) : J('{今|いま}いる{場所|ばしょ}から')} ${J('1km{以内|いない}・{近|ちか}い{順|じゅん}')}</p><div class="row">${sets.map((g, i) => btn('kind', `<span>${J(names[g[0]])}</span>`, i === v.k ? 'on' : '', `data-v="${i}" aria-pressed="${i === v.k}"`)).join('')}</div>`;
     for (const k of sets[v.k]) {
     const n = sets[v.k].length > 1 ? 3 : TOP; if (n === 3) h += `<h2>${J(names[k])}</h2>`; // 見出しが2つ以上なら 3こずつ
     const l = shops.filter(s => s[0] === k).map(s => [s, C.dist(place.lat, place.lon, s[2], s[3])]).filter(x => x[1] <= 1000).sort((a, b) => a[1] - b[1]), all = (v.all || []).includes(k) || l.length <= n + (n === 3 ? 1 : 3);
