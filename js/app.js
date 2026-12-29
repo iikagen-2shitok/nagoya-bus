@@ -144,17 +144,24 @@ const search = (id, label, val) => `<label for="${id}">${J(label)}</label><input
 const topBar = (t, v, img) => `<div class="topbar three">${btn('back', J('← もどる'), 'back')}${micBtn('q-top')}</div>${title(t, img)}${v.heard ? (c => `<section class="card heard"><h2>「${esc(v.heard)}」</h2>${c.n ? `<div class="list">${candList(c, i => stopBtn(v.p === 'near' ? 'place' : 'addfav', i, v.p === 'near' ? '' : `<span class="sub">${J((v.p === 'marks' ? marks : favs).includes(i) ? '{入|はい}っています' : '＋ ふやす')}</span>`), 'top')}</div>` : none('{見|み}つかりません。もういちど {話|はな}してください。', 'b-surprise')}</section>`)(cands(v.heard, null, findRoute(v.heard, C.search(v.heard).length).slice(0, 5), false, more === 'top' + v.heard)) : ''}`;
 // 一覧の横の 小さなマップ。交通局の「市バス接近情報」をひらく（近く・いつもの・お気に入りの3か所だけ）
 const nowUrl = i => CONFIG.nowBus + encodeURIComponent(D.stops[i][0].replace('簞', '箪')); // 瓢簞山だけ、交通局のページは「箪」
-// いつものバス停・お気に入りで「このバスだけ 出す」とえらんだ 便名と行き先。 picked[バス停の名前] = ['名駅１２|如意車庫前', …]。なければ ぜんぶ
+// いつものバス停で「このバスだけ 出す」とえらんだ 便名と行き先。 picked[バス停の名前] = ['名駅１２|如意車庫前', …]。なければ ぜんぶ
 let picked = {};
 const lineKey = (r, h) => D.routes[r][0] + '|' + D.heads[h][0];
 const pickOf = i => picked[D.stops[i][0]] || [];
 const deps = i => { const l = pickOf(i); return C.departures(i, now(), l.length ? pat => l.includes(lineKey(D.pats[pat][0], D.pats[pat][1])) : null); };
-const bound = (r, name) => `<span class="bound"><span class="no">${routeN(r)}</span> <span>${F('%1 {行|ゆ}き', name).replace(/(<ruby[^>]*>行(?:(?!<ruby).)*き|行き)$/, '<span class="nb">$1</span>')}</span></span>`; // 何番の、どこ行き
-// バス停から出る おもなバス 3つ。えらんであるときは、それだけ
-const mainLines = i => { const l = pickOf(i), seen = new Set(), a = C.goes(i).filter(x => { const k = x.route + '/' + D.stops[x.end][0]; return (!l.length || l.includes(lineKey(x.route, x.head))) && !seen.has(k) && seen.add(k); }); return a.slice(0, 3).map(x => bound(x.route, x.end === i ? headN(x.head) : stopN(x.end))).join('') + (a.length > 3 ? `<span class="sub">${F('ほか %1', a.length - 3)}</span>` : ''); };
+const toward = name => `<span>${F('%1 {行|ゆ}き', name).replace(/(<ruby[^>]*>行(?:(?!<ruby).)*き|行き)$/, '<span class="nb">$1</span>')}</span>`;
+const bound = (r, name) => `<span class="bound"><span class="no">${routeN(r)}</span> ${toward(name)}</span>`; // 何番の、どこ行き
+// バス停の名前と、行き先ごとの 次の1本（上流町なら「金山 行き」と「高畑 行き」を 分けて出す）。行き先が5つ以上で まだえらんでいないときは、早い順に4つ
+const ways = i => {
+  const l = pickOf(i), all = deps(i), name = d => { const p = D.pats[d.pat][2]; return D.stops[C.stopOf(p[p.length - 1])][0]; };
+  let ends = [...new Set(C.goes(i).filter(x => !l.length || l.includes(lineKey(x.route, x.head))).map(x => D.stops[x.end][0]))]; const n = ends.length;
+  if (n > 4 && !l.length) ends = [...new Set(all.map(name))].slice(0, 4);
+  const t = e => (all.find(x => name(x) === e) || { t: 9e4 }).t; ends.sort((a, b) => t(a) - t(b)); // 早く来るバスが 上
+  return `<span class="us"><b class="nm">${stopN(i)}</b>${ends.map(e => { const d = all.find(x => name(x) === e), m = d && mins(d); return `<span class="way1">${d ? bound(d.route, e === D.stops[i][0] ? headN(d.head) : stopN(byName(e))) : `<span class="bound">${toward(stopN(byName(e)))}</span>`}${d ? `<span class="split"><span class="time">${C.hhmm(d.t)}</span><b class="left">${m <= 0 ? J('まもなく') : m < 60 ? F('あと<b>%1</b>{分|ふん}', m) : ato(m)}</b></span>` : `<span class="sub">${J('{今日|きょう}は {終|お}わり')}</span>`}</span>`; }).join('')}${ends.length ? '' : `<span class="sub">${J('{今日|きょう}は {終|お}わり')}</span>`}${n > ends.length ? `<span class="sub">${F('ほか %1', n - ends.length)}</span>` : ''}</span>`;
+};
 const withMap = (i, b) => `<div class="wm">${b}<a class="map" href="${nowUrl(i)}" target="_blank" rel="noopener">${icon('map')}<span>${J('{今|いま}のバス')}</span></a></div>`;
 const isLong = i => D.stops[i][0].length > 9 ? 'long' : ''; // 長い名前は、ボタンを2つぶんの はばにする
-const stopBtn = (act, i, right = '', under = '') => btn(act, `<span class="split"><span>${stopN(i)}</span>${right ? `<span>${right}</span>` : ''}</span>${under ? `<span class="bounds">${under}</span>` : ''}`, '', `data-v="${i}"`);
+const stopBtn = (act, i, right = '') => btn(act, `<span class="split"><span>${stopN(i)}</span>${right ? `<span>${right}</span>` : ''}</span>`, '', `data-v="${i}"`);
 
 // くわしいカード
 // 同じ名前の乗り場が いくつかあるバス停で、道の反対側などと まちがえないように、このバスの乗り場そのものを 地図で見せる
@@ -206,7 +213,7 @@ const pages = {
     if (!place) return h + none('{今|いま}いる{場所|ばしょ}が {分|わ}かりませんでした。{近|ちか}くのバス{停|てい}を {選|えら}んでください。', 'b-surprise') + chooser();
     const l = C.near(place.lat, place.lon);
     h += `<p>${place.stop != null ? F('%1 から', `<b>${stopN(place.stop)}</b>`) : J('{今|いま}いる{場所|ばしょ}から')} ${J('1km{以内|いない}・{近|ちか}い{順|じゅん}')}</p>`;
-    const nb = x => withMap(x.stop, stopBtn('stop', x.stop, `${favs.includes(x.stop) || marks.includes(x.stop) ? '★ ' : ''}<span class="sub">${J('{歩|ある}いて')}</span> ${C.walk(x.d)}${J('{分|ふん}')}`, mainLines(x.stop))), fl = l.slice(TOP).filter(x => favs.includes(x.stop) || marks.includes(x.stop));
+    const nb = x => withMap(x.stop, stopBtn('stop', x.stop, `${favs.includes(x.stop) || marks.includes(x.stop) ? '★ ' : ''}<span class="sub">${J('{歩|ある}いて')}</span> ${C.walk(x.d)}${J('{分|ふん}')}`)), fl = l.slice(TOP).filter(x => favs.includes(x.stop) || marks.includes(x.stop));
     if (l.length) h += `<p><b>${J('{乗|の}るバス{停|てい}を {押|お}してください。')}</b></p>` + (fl.length ? `<h2 style="margin-top:12px">★ ${J('いつものバス{停|てい}・お{気|き}に{入|い}り')}</h2><div class="list">${fl.map(nb).join('')}</div>` : '');
     h += l.length ? `<div class="list">${l.slice(0, TOP).map(nb).join('')}</div>` : none('1km{以内|いない}に {市|し}バスのバス{停|てい}は ありません。', 'b-surprise');
     return h + `<h2>${J('ちがう{場所|ばしょ}で {調|しら}べる')}</h2>${chooser()}`;
@@ -248,26 +255,25 @@ const pages = {
     const hub = ['名古屋駅', '栄', '金山', '大曽根', '八事'].map(byName).filter(i => i >= 0), near = place ? C.near(place.lat, place.lon).slice(0, TOP) : [];
     const pick = (i, r = '') => { const o = L.includes(i); return btn('addfav', `<span class="split"><span>${o ? '★ ' : ''}${stopN(i)}</span><span class="sub">${o ? J('{入|はい}っています') : r}</span></span>`, o ? 'on' : '', `data-v="${i}" aria-pressed="${o}"${!o && L.length >= max ? ' disabled' : ''}`); };
     const full = L.length >= max ? `<p class="none" role="status">${J(v.m ? '10こ {入|はい}っています。{変|か}えるときは、どれかを {外|はず}してください。' : '3つ {入|はい}っています。{変|か}えるときは、どれかを {外|はず}してください。')}</p>` : '';
-    const slots = Array.from({ length: Math.min(max, Math.max(3, L.length + 1)) }, (_, k) => L[k] == null ? `<li class="slot empty"><b>${k + 1}</b>${btn('slot', `<span class="split"><span>${J('まだ {空|あ}いています')}</span><span class="sub">${J('{押|お}して さがす')}</span></span>`, 'open')}</li>` : `<li class="slot"><b>${k + 1}</b>${btn('stop', `<span class="split"><span>★ ${stopN(L[k])}</span><span class="sub">${J('{開|ひら}く')}</span></span>`, 'open', `data-v="${L[k]}"`)}${btn('addfav', J('{外|はず}す'), '', `data-v="${L[k]}"`)}${btn('lines', `<span>${J('{乗|の}るバスを えらぶ')}<br><span class="sub">${pickOf(L[k]).length ? chosen(L[k]) : J('いまは ぜんぶの バスが {出|で}ます')}</span></span>`, 'wide', `data-v="${L[k]}"`)}</li>`).join('');
+    const slots = Array.from({ length: Math.min(max, Math.max(3, L.length + 1)) }, (_, k) => L[k] == null ? `<li class="slot empty"><b>${k + 1}</b>${btn('slot', `<span class="split"><span>${J('まだ {空|あ}いています')}</span><span class="sub">${J('{押|お}して さがす')}</span></span>`, 'open')}</li>` : `<li class="slot"><b>${k + 1}</b>${btn('stop', `<span class="split"><span>★ ${stopN(L[k])}</span><span class="sub">${J('{開|ひら}く')}</span></span>`, 'open', `data-v="${L[k]}"`)}${btn('addfav', J('{外|はず}す'), '', `data-v="${L[k]}"`)}${v.m ? '' : btn('lines', `<span>${J('{乗|の}るバスを えらぶ')}<br><span class="sub">${pickOf(L[k]).length ? chosen(L[k]) : J('いまは ぜんぶの バスが {出|で}ます')}</span></span>`, 'wide', `data-v="${L[k]}"`)}</li>`).join('');
     return back() + title(v.m ? 'お{気|き}に{入|い}りの バス{停|てい}' : 'いつものバス{停|てい}', 'think') + `<p>${J(v.m ? '{下|した}から {選|えら}ぶと、ここに {入|はい}ります。10こまで {入|い}れられます。' : '{下|した}から {選|えら}ぶと、ここに {入|はい}ります。3つまで {入|い}れられます。')}</p><ol class="slots">${slots}</ol>${full}${L.length ? btn('back', J('できた'), 'go') : ''}
     ${near.length ? `<h2>${place.stop != null ? stopN(place.stop) + J('の {近|ちか}く') : J('{近|ちか}くのバス{停|てい}')}</h2><div class="list">${near.map(x => pick(x.stop, `${J('{歩|ある}いて')} ${C.walk(x.d)}${J('{分|ふん}')}`)).join('')}</div>` : ''}
     <h2>${J('{大|おお}きなバス{停|てい}')}</h2><div class="list">${hub.filter(i => !near.some(x => x.stop === i)).map(i => pick(i)).join('')}</div><div style="height:16px"></div>${search('q-fav', '{名前|なまえ}で さがす', v.q)}`;
   },
-  lines(v) { // いつものバス停・お気に入りに 出すバスを えらぶ
+  lines(v) { // いつものバス停に 出すバスを えらぶ
     const l = pickOf(v.id), seen = new Set(), a = C.goes(v.id).filter(x => { const k = lineKey(x.route, x.head); return !seen.has(k) && seen.add(k); }).sort((x, y) => x.route - y.route || y.n - x.n);
     return back() + `<h1 tabindex="-1">${stopN(v.id)}</h1><h2 style="margin-top:0">${J('{乗|の}るバスを えらぶ')}</h2><p>${J('えらんだ バスだけが {出|で}ます。いくつでも えらべます。')}</p>
-    <div class="list">${btn('allbus', J('ぜんぶの バス'), l.length ? '' : 'on', `data-v="${v.id}" aria-pressed="${!l.length}"`)}${a.map(x => { const k = lineKey(x.route, x.head), o = l.includes(k); return btn('line1', `<span class="split">${bound(x.route, headN(x.head))}<b aria-hidden="true">${o ? '✓' : ''}</b></span>`, o ? 'on' : '', `data-v="${v.id}" data-k="${esc(k)}" aria-pressed="${o}"`); }).join('')}</div><div style="height:14px"></div>${btn('back', J('できた'), 'go')}`;
+    <div class="list">${btn('allbus', J('ぜんぶの バス'), l.length ? '' : 'on', `data-v="${v.id}" aria-pressed="${!l.length}"`)}${a.map(x => { const k = lineKey(x.route, x.head), o = l.includes(k); return btn('line1', `<span class="split">${bound(x.route, headN(x.head))}<b aria-hidden="true">${o ? '✓' : ''}</b></span>`, o ? 'on' : '', `data-v="${v.id}" data-k="${esc(k)}" aria-pressed="${o}"`); }).join('')}</div><div class="done">${btn('back', J('できた'), 'go')}</div>`;
   },
   marks(v) { // お気に入り: 名前と、次の1本
     const h = topBar('お{気|き}に{入|い}りの バス{停|てい}', v);
     if (!marks.length) return h + `${none('まだ ありません。10こまで {入|い}れられます。', 'b-happy')}${btn('pickmark', J('バス{停|てい}を {決|き}める'), 'go')}`;
-    return h + `<div class="list">${marks.map(i => { const d = deps(i)[0]; return withMap(i, btn('stop', `<span class="split"><span>★ ${stopN(i)}</span><span>${d ? `<span class="time">${C.hhmm(d.t)}</span><br><span class="sub">${ato(mins(d))}</span>` : `<span class="sub">${J('{今日|きょう}は {終|お}わり')}</span>`}</span></span>${d ? `<span class="bounds">${bound(d.route, headN(d.head))}</span>` : ''}`, '', `data-v="${i}"`)); }).join('')}</div><p class="sub">${J('{時刻表|じこくひょう}の {時間|じかん}です。おくれることが あります。')}</p><div style="height:14px"></div>${btn('pickmark', J('お{気|き}に{入|い}りを ふやす・{外|はず}す'), 'go')}`;
+    return h + `<div class="list">${marks.map(i => { const d = C.departures(i, now())[0]; return withMap(i, btn('stop', `<span class="split"><span>★ ${stopN(i)}</span><span>${d ? `<span class="time">${C.hhmm(d.t)}</span><br><span class="sub">${ato(mins(d))}</span>` : `<span class="sub">${J('{今日|きょう}は {終|お}わり')}</span>`}</span></span>`, '', `data-v="${i}"`)); }).join('')}</div><p class="sub">${J('{時刻表|じこくひょう}の {時間|じかん}です。おくれることが あります。')}</p><div style="height:14px"></div>${btn('pickmark', J('お{気|き}に{入|い}りを ふやす・{外|はず}す'), 'go')}`;
   },
   favs(v) { // 3つのバス停の一覧: 名前・次の時刻・あと何分。押すとくわしい画面
     const h = topBar('いつものバス{停|てい}', v, 'cap');
     if (!favs.length) return h + `${none('まだ ありません。バス{停|てい}を {決|き}めると、ここに {次|つぎ}のバスが {出|で}ます。', 'b-wink')}${btn('pickfav', J('バス{停|てい}を {決|き}める'), 'go')}`;
-    return h + `<div class="list">${favOrder().map(i => { const d = deps(i)[0], m = d && mins(d);
-      return withMap(i, btn('usual', `<span class="us"><b class="nm">${stopN(i)}</b>${d ? `${bound(d.route, headN(d.head))}<span class="split"><span class="time">${C.hhmm(d.t)}</span><b class="left">${m <= 0 ? J('まもなく') : m < 60 ? F('あと<b>%1</b>{分|ふん}', m) : ato(m)}</b></span>` : `<span class="sub">${J('{今日|きょう}は {終|お}わり')}</span>`}</span>`, '', `data-v="${i}"`)); }).join('')}</div><p class="sub">${J('{時刻表|じこくひょう}の {時間|じかん}です。おくれることが あります。')}</p>${btn('pickfav', J('いつものバス{停|てい}を {変|か}える'))}`;
+    return h + `<div class="list">${favOrder().map(i => withMap(i, btn('usual', ways(i), '', `data-v="${i}"`))).join('')}</div><p class="sub">${J('{時刻表|じこくひょう}の {時間|じかん}です。おくれることが あります。')}</p>${btn('pickfav', J('いつものバス{停|てい}を {変|か}える'))}`;
   },
   usual(v) { // ひとつのバス停の「まもなく・次・その次」
     const i = v.i, l = deps(i).slice(0, 3);
@@ -430,7 +436,7 @@ async function locate() {
   locating = false; if (['near', 'shops', 'home', 'pickfav'].includes(cur().p)) render();
 }
 const chosen = i => C.goes(i).filter(x => pickOf(i).includes(lineKey(x.route, x.head))).map(x => bound(x.route, headN(x.head))).join('');
-const saveFav = () => { for (const n of Object.keys(picked)) if (![...favs, ...marks].includes(byName(n))) delete picked[n]; store.set('lines', picked); store.set('favs', favs.map(i => D.stops[i][0])); store.set('marks', marks.map(i => D.stops[i][0])); };
+const saveFav = () => { for (const n of Object.keys(picked)) if (!favs.includes(byName(n))) delete picked[n]; store.set('lines', picked); store.set('favs', favs.map(i => D.stops[i][0])); store.set('marks', marks.map(i => D.stops[i][0])); };
 const pickDep = v => { const c = cur(), l = c.dest != null ? C.ridesTo(c.id, c.dest, now()) : C.departures(c.id, now()); return l.find(d => `${d.pole}/${d.route}/${d.head}@${d.t}` === v); };
 const absTime = t => { const n = now(); return new Date(n.getFullYear(), n.getMonth(), n.getDate(), 0, t).getTime() - n.getTime() + Date.now(); };
 const plain = l => l.map(x => x[0]).join('');
@@ -517,7 +523,7 @@ const act = {
   fav(e) { const i = +e.v; if (!favs.includes(i) && favs.length >= MAX) return go('pickfav'); favs = favs.includes(i) ? favs.filter(x => x !== i) : [...favs, i]; saveFav(); render(); },
   talk: e => talkStop(+e.v), talkride: () => talkRide(), voice(e) { voice = e.v; store.set('voice', voice); render(); talk(L => L.hello); },
   pickfav: () => go('pickfav'),
-  addfav(e) { const i = +e.v, p = cur().p; cur().heard = ''; const m = cur().m || p === 'marks', L = m ? marks : favs, full = !L.includes(i) && L.length >= (m ? MARKS : MAX), n = L.includes(i) ? (p === 'pickfav' && !e.keep ? L.filter(x => x !== i) : L) : L.length < (m ? MARKS : MAX) ? [...L, i] : L; if (m) marks = n; else favs = n; saveFav(); const q = $('#q-fav'); if (q) q.value = ''; cur().q = ''; document.activeElement.blur(); render(); scrollTo(0, 0); if (full) showAlert('いっぱいです', J(m ? '10こ {入|はい}っています。{変|か}えるときは、どれかを {外|はず}してください。' : '3つ {入|はい}っています。{変|か}えるときは、どれかを {外|はず}してください。')); },
+  addfav(e) { const i = +e.v, p = cur().p; cur().heard = ''; const m = cur().m || p === 'marks', L = m ? marks : favs, full = !L.includes(i) && L.length >= (m ? MARKS : MAX), n = L.includes(i) ? (p === 'pickfav' && !e.keep ? L.filter(x => x !== i) : L) : L.length < (m ? MARKS : MAX) ? [...L, i] : L; if (m) marks = n; else favs = n; saveFav(); const q = $('#q-fav'); if (q) q.value = ''; cur().q = ''; document.activeElement.blur(); if (e.a && !m && n.length > L.length && C.goes(i).length > 1) return go('lines', { id: i }); render(); scrollTo(0, 0); if (full) showAlert('いっぱいです', J(m ? '10こ {入|はい}っています。{変|か}えるときは、どれかを {外|はず}してください。' : '3つ {入|はい}っています。{変|か}えるときは、どれかを {外|はず}してください。')); },
   mark(e) { const i = +e.v; if (!marks.includes(i) && marks.length >= MARKS) return go('pickfav', { m: 1 }); marks = marks.includes(i) ? marks.filter(x => x !== i) : [...marks, i]; saveFav(); render(); },
   lines: e => go('lines', { id: +e.v }), allbus(e) { delete picked[D.stops[e.v][0]]; saveFav(); inPlace(() => {}); },
   line1(e) { const n = D.stops[e.v][0], l = picked[n] || [], a = l.includes(e.k) ? l.filter(x => x !== e.k) : [...l, e.k]; if (a.length) picked[n] = a; else delete picked[n]; saveFav(); inPlace(() => {}); },
@@ -623,7 +629,7 @@ function mixed() {
   if (mixed()) return;
   // 名前でおぼえておく（ダイヤ改正で番号が変わっても、お気に入りが残るように）
   favs = store.list('favs', isName).map(byName).filter(i => i >= 0).slice(0, MAX); marks = store.list('marks', isName).map(byName).filter(i => i >= 0).slice(0, MARKS);
-  { const o = store.get('lines', {}); if (o && typeof o === 'object') for (const i of new Set([...favs, ...marks])) { const n = D.stops[i][0], l = Array.isArray(o[n]) ? o[n].filter(k => C.goes(i).some(x => lineKey(x.route, x.head) === k)) : []; if (l.length) picked[n] = l; } } // 時刻表が変わって なくなったバスは 外す
+  { const o = store.get('lines', {}); if (o && typeof o === 'object') for (const i of favs) { const n = D.stops[i][0], l = Array.isArray(o[n]) ? o[n].filter(k => C.goes(i).some(x => lineKey(x.route, x.head) === k)) : []; if (l.length) picked[n] = l; } } // 時刻表が変わって なくなったバスは 外す
   await Native.init({ back: goBack, alert(t, body) {
     if (ride && t === ride.title) { ride.done = true; Native.untrack(); arrived(); }
     else if (ride && t === ride.soft) { ride.softDone = true; saveRide(); showAlert('そろそろ\n{降|お}ります', `${stopN(ride.stop)}<br><small>${J('{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせています。バスが おくれていると、まだ {先|さき}です。{外|そと}や バスの {放送|ほうそう}で たしかめてください。')}</small>`, '', 'c-point', true); }
