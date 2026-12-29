@@ -150,7 +150,21 @@ const TABLE = `
 子ども|Child|어린이|儿童|兒童
 円| yen|엔|日元|日圓
 障害のある人の 割引|Discount for people with disabilities|장애인 할인|残障人士优惠|身心障礙者優惠
-市バスに 1回 乗るとき。手帳などが 必要です。|For one City Bus ride. A Japanese disability certificate or similar is required.|시버스 1회 승차 시. 장애인 수첩 등이 필요합니다.|乘坐市营公交1次时。需出示残障手册等证件。|搭乘市營公車1次時。需出示身心障礙手冊等證件。
+市バスに 1回 乗るときの ねだんです。|Fare for one City Bus ride.|시버스를 1회 탈 때의 요금입니다.|乘坐市营公交1次的票价。|搭乘市營公車1次的票價。
+使える人|Who can use it|이용할 수 있는 사람|适用对象|適用對象
+身体障害者手帳、療育手帳（愛護手帳）、精神障害者保健福祉手帳を 持っている人や、特別支援学校に 通う人などです。|People with a Japanese certificate for a physical, intellectual or mental disability, students at special needs schools, and some others.|일본의 신체·지적·정신 장애인 수첩을 가진 사람, 특별지원학교 학생 등입니다.|持有日本身体、智力或精神残障手册的人，以及特别支援学校的学生等。|持有日本身體、智能或精神障礙手冊的人，以及特別支援學校的學生等。
+乗るときに すること|When you ride|탈 때 할 일|乘车时|搭車時
+手帳などを かならず 持っていきます。現金のときは、運転士に「割引です」と 言って、手帳などを 見せてから はらいます。|Always carry your certificate. If paying cash, tell the driver you have a discount and show it before paying.|수첩 등을 꼭 가지고 가세요. 현금으로 낼 때는 기사에게 할인 대상이라고 말하고 수첩 등을 보여 준 뒤 내세요.|请务必携带手册等证件。使用现金时，请告诉司机享受优惠，并在付款前出示证件。|請務必攜帶手冊等證件。使用現金時，請告訴司機享有優惠，並在付款前出示證件。
+いっしょに 乗る 介護の人|Companions|함께 타는 돌봄 동반자|同行的护理人员|同行的照護人員
+介護や 付き添いが 必要なときは、3人まで 割引に なることが あります。最初から 最後まで いっしょに 乗るときだけです。|If you need care or a companion, up to 3 people may also get the discount, only when they ride with you the whole way.|돌봄이나 동반이 필요한 경우 최대 3명까지 할인될 수 있습니다. 처음부터 끝까지 함께 탈 때만입니다.|需要护理或陪同时，最多3人可能享受优惠，仅限全程同行。|需要照護或陪同時，最多3人可能享有優惠，僅限全程同行。
+割引に ならない きっぷ|Tickets with no discount|할인되지 않는 표|不适用优惠的车票|不適用優惠的車票
+一日乗車券と ドニチエコきっぷは、割引に なりません。|One-day passes and the Donichi Eco Ticket are not discounted.|1일 승차권과 도니치 에코 티켓은 할인되지 않습니다.|一日票和周末环保票不适用优惠。|一日票和週末環保票不適用優惠。
+くわしい 決まりを 公式ページで 見る|See the full rules on the official page|자세한 규정을 공식 페이지에서 보기|在官方网页查看详细规定|在官方網頁查看詳細規定
+同じ名前の 乗り場が ほかにも あります。番号と 行き先を たしかめてください。|There are other boarding places with the same name. Check the number and destination.|같은 이름의 승차장이 더 있습니다. 번호와 행선지를 확인해 주세요.|还有其他同名的乘车点。请确认编号和目的地。|還有其他同名的乘車處。請確認編號和目的地。
+同じ名前の 乗り場が ほかにも あります。この乗り場の 番号は 分かりません。バス停の 行き先を たしかめてください。|There are other boarding places with the same name. This one's number is unknown. Check the destination shown at the stop.|같은 이름의 승차장이 더 있습니다. 이 승차장의 번호는 알 수 없습니다. 정류장의 행선지를 확인해 주세요.|还有其他同名的乘车点。此处编号不明，请确认站牌上的目的地。|還有其他同名的乘車處。此處編號不明，請確認站牌上的目的地。
+この 乗り場を 地図で 見る|See this boarding place on a map|이 승차장을 지도에서 보기|在地图上查看此乘车点|在地圖上查看此乘車處
+%1こ 見つかりました|%1 found|%1개를 찾았습니다|找到%1个|找到%1個
+見つかりません|Nothing found|찾을 수 없습니다|未找到|找不到
 乗りつぎの 割引|Transfer discount|환승 할인|换乘优惠|轉乘優惠
 交通ICカード マナカで 90分以内に 乗りつぐと、おとな 80円、子ども 40円 安くなります。|Transfer within 90 minutes using a manaca IC card and save 80 yen (adult) or 40 yen (child).|교통카드 마나카(manaca)로 90분 이내에 환승하면 어른 80엔, 어린이 40엔 할인됩니다.|使用manaca交通IC卡在90分钟内换乘，成人优惠80日元，儿童优惠40日元。|使用manaca交通IC卡在90分鐘內轉乘，成人優惠80日圓，兒童優惠40日圓。
 子どもの ねだんは、6歳から 11歳までです。ゆとりーとラインの 高架の区間は、ねだんが ちがいます。|Child fares are for ages 6 to 11. Fares differ on the elevated section of the Yutorito Line.|어린이 요금은 6세부터 11세까지입니다. 유토리토 라인의 고가 구간은 요금이 다릅니다.|儿童票价适用于6至11岁。Yutorito Line高架区间票价不同。|兒童票價適用於6至11歲。Yutorito Line高架區間票價不同。
@@ -315,8 +329,9 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 お店のデータを よみこめませんでした。|Couldn't load the shop data.|가게 정보를 불러오지 못했습니다.|店铺数据加载失败。|店家資料載入失敗。
 そろそろ降ります|Your stop may be near|곧 내릴 정류장일 수 있습니다|可能快到站了|可能快到站了
 そろそろ\\n降ります|Your stop may be near|곧 내릴 정류장일 수 있습니다|可能快到站了|可能快到站了
-%1 が 近いかもしれません。外や 放送で たしかめてください。|%1 may be near. Please check outside or listen to the announcements.|%1 정류장이 가까울 수 있습니다. 밖이나 안내 방송으로 확인해 주세요.|可能快到 %1 了。请看窗外或听广播确认。|可能快到 %1 了。請看窗外或聽廣播確認。
-時刻表の 時間で 知らせています。外や バスの 放送で たしかめてください。|This alert follows the timetable. Please check outside or listen to the bus announcements.|시간표 시각에 맞춘 알림입니다. 밖이나 버스 안내 방송으로 확인해 주세요.|此提醒依据时刻表。请看窗外或听车内广播确认。|此提醒依據時刻表。請看窗外或聽車內廣播確認。
+%1 が 近いかもしれません。バスが おくれていると、まだ 先です。外や 放送で たしかめてください。|%1 may be near. If the bus is late, it is still ahead. Please check outside or listen to the announcements.|%1 정류장이 가까울 수 있습니다. 버스가 늦으면 아직 멀었습니다. 밖이나 안내 방송으로 확인해 주세요.|%1可能快到了。如果公交晚点，则还没到。请看窗外或听广播确认。|%1可能快到了。如果公車誤點，則還沒到。請看窗外或聽廣播確認。
+時刻表の 時間で 知らせています。バスが おくれていると、まだ 先です。外や バスの 放送で たしかめてください。|This alert follows the timetable. If the bus is late, your stop is still ahead. Please check outside or listen to the bus announcements.|시간표 시각에 맞춘 알림입니다. 버스가 늦으면 아직 멀었습니다. 밖이나 버스 안내 방송으로 확인해 주세요.|这是按时刻表时间的提醒。如果公交晚点，则还没到。请看窗外或听车内广播确认。|這是按時刻表時間的提醒。如果公車誤點，則還沒到。請看窗外或聽車內廣播確認。
+基幹バス新出来町線は、降りるときです。|On the Key Route Shin-Dekimachi Line, do this when you get off.|기간버스 신데키마치선은 내릴 때 합니다.|干线公交新出来町线则在下车时办理。|幹線公車新出來町線則在下車時辦理。
 最後に 直した日|Last updated|마지막 수정일|最后更新日期|最後更新日期
 バス停を さがす|Find a stop|정류장 찾기|查找车站|尋找站牌
 バス停の名前か、バスの番号を 話してください。|Say a stop name or a bus number.|정류장 이름이나 버스 번호를 말해 주세요.|请说出车站名称或公交编号。|請說出站牌名稱或公車編號。
