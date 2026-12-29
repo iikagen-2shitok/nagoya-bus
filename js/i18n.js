@@ -308,6 +308,15 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 バス停の名前を 話してください。|Say the stop name.|정류장 이름을 말해 주세요.|请说出车站名称。|請說出站牌名稱。
 バス停の名前|Stop name|정류장 이름|车站名称|站牌名稱
 下の 白い らんを 押して、キーボードの マイクの しるしを 押すと、声で 入れられます。|Tap the white box below, then tap the microphone on your keyboard and speak.|아래 흰 칸을 누르고 키보드의 마이크 표시를 누르면 음성으로 입력할 수 있습니다.|点按下面的白色框，再点按键盘上的麦克风，即可语音输入。|點按下面的白色框，再點按鍵盤上的麥克風，即可語音輸入。
+乗る場所と 降りる場所で 検索|Search by start and stop|타는 곳과 내리는 곳으로 검색|按上下车站搜索|依上下車站搜尋
+バスを さがす|Find a bus|버스 찾기|查找公交|尋找公車
+乗る場所|Get on at|타는 곳|上车站|上車站
+降りる場所|Get off at|내리는 곳|下车站|下車站
+先に 乗る場所を 選んでください。|Choose where you get on first.|먼저 타는 곳을 골라 주세요.|请先选择上车站。|請先選擇上車站。
+チップは、App Storeの アプリから できるように なります。この ページでは、お金は かかりません。|Tips will be possible in the App Store app. Nothing is charged on this page.|팁은 App Store 앱에서 할 수 있게 됩니다. 이 페이지에서는 돈이 들지 않습니다.|小费功能将在 App Store 的应用中提供。本页面不会收费。|小費功能將在 App Store 的應用程式中提供。本頁面不會收費。
+乗る時間|Get on|타는 시각|上车时间|上車時間
+降りる時間|Get off|내리는 시각|下车时间|下車時間
+降りる場所を えらびなおす|Change where to get off|내리는 곳 다시 선택|重新选择下车站|重新選擇下車站
 トップに もどる|Top page|처음 화면으로|返回首页|返回首頁
 もういちど 話す|Speak again|다시 말하기|再说一次|再說一次
 ことば|Language|언어|语言|語言`;
