@@ -452,7 +452,7 @@ const act = {
     if (!Native.isApp) return showAlert('お{金|かね}は かかりません', J('ここは {確認用|かくにんよう}の ページです。アプリに なると、ここで チップが できます。'));
     if (tipping) return; tipping = true; render();
     const r = await Native.tip(e.v); tipping = false; render();
-    if (r === 'ok') showAlert('ありがとう ございます！', '', '', 'b-happy');
+    if (r === 'ok') showAlert('ありがとう ございます！', J('もらった {応援|おうえん}は、アプリを もっと {使|つか}いやすく {直|なお}すために {使|つか}います。'), '', 'yatta');
     else if (r === 'wait') showAlert('{確認|かくにん}を {待|ま}っています', J('{許可|きょか}が {出|で}ると、チップが {届|とど}きます。'));
     else if (r === 'fail') showAlert('チップが できませんでした', J('お{金|かね}は かかっていないか、App Storeなどの {購入|こうにゅう}の {記録|きろく}で たしかめてください。'), '', 'cry');
   },
@@ -528,7 +528,7 @@ function bar() {
 }
 function showAlert(t, b, extra = '', img = '', big = false) {
   const a = $('#alert'); a.className = big ? '' : 'mini';
-  a.innerHTML = `<div class="box">${img ? pic(img) : ''}<h2 id="alert-t">${J(t)}</h2>${b ? `<p>${b}</p>` : ''}${extra}${btn('closealert', J(big ? 'わかった' : '← もどる'))}</div>`; a.hidden = false; a.querySelector('button').focus();
+  a.innerHTML = `<div class="box">${img === 'yatta' ? `<div class="yatta">${pic('b-wink')}${pic('b-happy')}</div>` : img ? pic(img) : ''}<h2 id="alert-t">${J(t)}</h2>${b ? `<p>${b}</p>` : ''}${extra}${btn('closealert', J(big ? 'わかった' : '← もどる'))}</div>`; a.hidden = false; a.querySelector('button').focus();
 }
 function endVoice() { ask = null; hearing = ''; Native.unhear(); }
 function closeAlert() { endVoice(); $('#alert').hidden = true; if (ride && ride.done) stopRide(); render(); }
