@@ -123,12 +123,18 @@ const Core = (() => {
 
   // ---- 文字さがし（漢字・ひらがな・カタカナ・ローマ字） ----
   const hira = s => s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\s・.（）()]/g, '');
-  const kan = s => hira(s).replace(/[ヶケヵゖけが]/g, 'ケ').replace(/丁目/g, '').replace(/[一二三四五六七八九]/g, c => ' 一二三四五六七八九'.indexOf(c));
+  const kan = s => hira(s).replace(/[ヶケヵゖけが]/g, 'ケ').replace(/丁目/g, '').replace(/通り|(?<=[^ぁ-ん])[とど]おり/g, '通').replace(/[一二三四五六七八九]/g, c => ' 一二三四五六七八九'.indexOf(c));
   const RO = { きゃ:'kya',きゅ:'kyu',きょ:'kyo',しゃ:'sha',しゅ:'shu',しょ:'sho',ちゃ:'cha',ちゅ:'chu',ちょ:'cho',にゃ:'nya',にゅ:'nyu',にょ:'nyo',ひゃ:'hya',ひゅ:'hyu',ひょ:'hyo',みゃ:'mya',みゅ:'myu',みょ:'myo',りゃ:'rya',りゅ:'ryu',りょ:'ryo',ぎゃ:'gya',ぎゅ:'gyu',ぎょ:'gyo',じゃ:'ja',じゅ:'ju',じょ:'jo',びゃ:'bya',びゅ:'byu',びょ:'byo',ぴゃ:'pya',ぴゅ:'pyu',ぴょ:'pyo',ふぇ:'fe',てぃ:'ti',うぇ:'we',じぇ:'je',ふぁ:'fa',ふぉ:'fo',しぇ:'she',
     あ:'a',い:'i',う:'u',え:'e',お:'o',か:'ka',き:'ki',く:'ku',け:'ke',こ:'ko',さ:'sa',し:'shi',す:'su',せ:'se',そ:'so',た:'ta',ち:'chi',つ:'tsu',て:'te',と:'to',な:'na',に:'ni',ぬ:'nu',ね:'ne',の:'no',は:'ha',ひ:'hi',ふ:'fu',へ:'he',ほ:'ho',ま:'ma',み:'mi',む:'mu',め:'me',も:'mo',や:'ya',ゆ:'yu',よ:'yo',ら:'ra',り:'ri',る:'ru',れ:'re',ろ:'ro',わ:'wa',を:'o',ん:'n',が:'ga',ぎ:'gi',ぐ:'gu',げ:'ge',ご:'go',ざ:'za',じ:'ji',ず:'zu',ぜ:'ze',ぞ:'zo',だ:'da',ぢ:'ji',づ:'zu',で:'de',ど:'do',ば:'ba',び:'bi',ぶ:'bu',べ:'be',ぼ:'bo',ぱ:'pa',ぴ:'pi',ぷ:'pu',ぺ:'pe',ぽ:'po',ゔ:'vu','ー':'' };
   const squash = s => s.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/si/g, 'shi').replace(/ti/g, 'chi').replace(/tu/g, 'tsu').replace(/sy/g, 'sh').replace(/ty/g, 'ch').replace(/zy|jy/g, 'j').replace(/hu/g, 'fu').replace(/zi/g, 'ji').replace(/m(?=[bmp])/g, 'n').replace(/ou/g, 'o').replace(/([aeiou])\1+/g, '$1').replace(/([a-z])\1+/g, '$1').replace(/tch/g, 'ch');
   const roma = y => { let o = ''; for (let i = 0; i < y.length; i++) { const two = RO[y.substr(i, 2)]; if (two) { o += two; i++; } else o += RO[y[i]] || (/[a-z0-9]/.test(y[i]) ? y[i] : ''); } return squash(o); };
   let keys; const HG = typeof Hangul !== 'undefined' ? Hangul : typeof require !== 'undefined' ? require('./i18n.js').Hangul : null;
+  // 町の名前と 丁目: 桜本町四丁目 → [桜本町, 4]。同じ町の丁目を、まとめて 順番にならべるため
+  const chome = n => { const m = n.normalize('NFKC').match(/^(.+?)([一二三四五六七八九十\d]+)丁目/); return m ? [m[1], '一二三四五六七八九十'.indexOf(m[2]) + 1 || +m[2]] : [n, 0]; };
+  // 「桜本町二丁目」「さくらほんまち にちょうめ」→「桜本町」「さくらほんまち」（言った丁目の バス停がないとき、町でさがす）
+  const town = q => { const t = q.normalize('NFKC').replace(/\s/g, ''), r = t.replace(/([一二三四五六七八九十\d]+|いっ|いち|に|さん|よん|し|ご|ろく|なな|はっ|はち|きゅう|じゅう|じゅっ)(丁目|ちょうめ|チョウメ).*$/, ''); return r !== t && r.length > 1 ? r : ''; };
+  let groups; const group = i => { if (!groups || groups.D !== D) { const m = {}; groups = { D, l: D.stops.map((s, j) => { const [a, n] = chome(s[0]); m[a] = Math.max(m[a] || 0, at[j].length); return [a, n]; }) }; groups.w = groups.l.map(([a]) => m[a]); } return [groups.w[i], ...groups.l[i]]; };
+  const byGroup = (x, y) => { const a = group(x), b = group(y); return b[0] - a[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[2] - b[2]); };
   function search(q, among) {
     keys = keys || D.stops.map(s => [kan(s[0]), hira(s[2]), roma(s[2]), HG && HG.loose(HG.conv(s[2]))]);
     if (HG && /[가-힣]/.test(q)) { const h = HG.loose(q), r = []; keys.forEach((k, i) => { const p = k[3].indexOf(h); if (p >= 0 && (among ? among.has(i) : at[i].length)) r.push([p ? 1 : 0, k[3].length, i]); }); return r.sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]); }
@@ -138,9 +144,9 @@ const Core = (() => {
     D.stops.forEach((s, i) => {
       if (among ? !among.has(i) : !at[i].length) return;
       const k = keys[i], pos = latin ? [k[2].indexOf(a)] : [k[0].indexOf(a), k[1].indexOf(b)];
-      const hit = pos.filter(x => x >= 0); if (hit.length) r.push([Math.min(...hit) ? 1 : 0, k[1].length, i]);
+      const hit = pos.filter(x => x >= 0); if (hit.length) r.push([(latin ? k[2] === a : k[0] === a || k[1] === b) ? 0 : k[0].replace(/\d+$/, '') === a || town(k[1]) === b ? 1 : Math.min(...hit) ? 3 : 2, i]); // ぴったり → その町の丁目 → 始まりが同じ → 途中
     });
-    return r.sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
+    return r.sort((x, y) => x[0] - y[0] || byGroup(x[1], y[1])).map(x => x[1]);
   }
 
   // 読みで さがす（声で入れて ちがう漢字に なったとき・少し聞きまちがえたとき）。ふつうに さがして 0件のときだけ使う
@@ -148,9 +154,38 @@ const Core = (() => {
   const sub = (a, b) => a === b ? 0 : plain(a) === plain(b) ? .4 : (roma(a).slice(-1) === roma(b).slice(-1) || roma(a)[0] === roma(b)[0]) ? .8 : 1;
   const NUM = { 0: ['ぜろ', 'れい'], 1: ['いち'], 2: ['に'], 3: ['さん'], 4: ['よん', 'し'], 5: ['ご'], 6: ['ろく'], 7: ['なな', 'しち'], 8: ['はち'], 9: ['きゅう', 'く'] };
   const readings = () => { if (!yomi) { const y = typeof YOMI !== 'undefined' ? YOMI : typeof require !== 'undefined' ? require('./yomi.js') : ''; yomi = {}; y.split('|').filter(Boolean).forEach(x => { const c = [...x][0]; yomi[c] = x.slice(c.length).split(','); }); } return yomi; };
+  // 似ている名前を、似ている順に n こまで。ぴったりでなくても 候補をならべるため（guess より ゆるい）
+  const edit = (a, b, sb) => { let row = Array.from({ length: b.length + 1 }, (_, j) => j); for (const c of a) { const n = [row[0] + 1]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(row[j] + 1, n[j - 1] + 1, row[j - 1] + sb(c, b[j - 1])); row = n; } return row; };
+  const flat = (a, b) => a === b ? 0 : 1, same = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
+  function similar(q, among, n = 5) {
+    keys || search('あ'); const r = [], ok = i => among ? among.has(i) : at[i].length;
+    const ko = HG && /[가-힣]/.test(q), latin = !ko && /^[a-z0-9 \-'ōūāēī]+$/i.test(q.normalize('NFKC'));
+    if (ko || latin) {
+      const a = ko ? HG.loose(q) : squash(q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFKC')), min = ko ? 2 : 3; if (a.length < min) return [];
+      D.stops.forEach((s, i) => { if (!ok(i)) return; const b = keys[i][ko ? 3 : 2], row = edit(a, b, flat), e = Math.min(row[b.length], ...row.slice(min).map(v => v + 1)) / a.length, p = same(a, b); const c = Math.min(e, p >= min ? .2 + .5 * (1 - p / a.length) : 9); if (c <= .5) r.push([c, b.length, i]); });
+    } else {
+      const names = kan(q).replace(/[、。,.!?！？]/g, ''), t = scored(q, among); if (!names) return [];
+      const kana = /^[ぁ-んー]+$/.test(hira(q)) ? hira(q) : '';
+      D.stops.forEach((s, i) => { if (!ok(i)) return; const k = keys[i], c = [t.has(i) ? t.get(i) : 9], p = same(names, k[0]), y = kana ? same(kana, k[1]) : 0;
+        if (k[0].length > 1 && names.includes(k[0])) c.push(.3 - .02 * k[0].length); // 言葉の中に バス停の名前が入っている（大須商店街 → 大須）
+        if (!kana && names.length > 1 && begins(names, k[1])) c.push(.15); // 同じ音で始まる（佐倉 → 桜山・桜通大津）
+        if (!kana && p >= 2) c.push(.2 + .5 * (1 - p / names.length)); if (y >= 3) c.push(.2 + .5 * (1 - y / kana.length)); // 始まりが同じ
+        const m = Math.min(...c) * (!kana && p ? .75 : 1); if (m <= .5) r.push([m, -at[i].length, i]); });
+    }
+    return r.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map(x => x[2]);
+  }
+  // 便名の番号・名前が 少しちがうとき
+  function similarRoute(q0, n = 5) {
+    searchRoute('あ'); const latin = /^[a-z0-9 .\-]+$/i.test(q0.normalize('NFKC')), q = latin ? squash(q0.normalize('NFKC')) : tidy(q0), num = (q.match(/\d+$/) || [''])[0]; if (q.length < 2) return [];
+    return rkeys.map((x, i) => { const c = Math.min(...(latin ? [x.r] : [x.k, x.y]).map(b => edit(q, b, flat)[b.length] / Math.max(q.length, b.length))); return [c - (num && num === x.n ? .15 : 0), i]; }).filter(x => x[0] <= .5).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map(x => x[1]);
+  }
   let last = {};
   function guess(q, among) { return last.q === q && last.among === among && last.D === D ? last.l : (last = { q, among, D, l: guess2(q, among) }).l; } // 同じ言葉を 何度も 計算しない
-  function guess2(q, among) {
+  function guess2(q, among) { const r = costs(q, among).filter(x => x[0] <= Math.max(.9, .24 * x[3])).sort((a, b) => a[0] - b[0] || a[1] - b[1]); return r.filter(x => x[0] <= r[0][0] + .8).slice(0, 6).map(x => x[2]); }
+  const scored = (q, among) => new Map(costs(q, among).map(x => [x[2], x[0] / Math.max(3, x[3])]));
+  // 読みで くらべて、どれだけ ちがうか [ちがい, 長さ, 番号, くらべた長さ]
+  let lastC = {}; const costs = (q, among) => lastC.q === q && lastC.among === among && lastC.D === D ? lastC.l : (lastC = { q, among, D, l: costs2(q, among) }).l;
+  function costs2(q, among) {
     readings();
     keys || search('あ');
     const t = [...hira(q).replace(/[、。,.!?！？ー]/g, '')].slice(0, 16).map(c => /[ぁ-ん]/.test(c) ? c : NUM[c] || yomi[c]).filter(Boolean); if (t.length < 2 && typeof t[0] !== 'object') return [];
@@ -161,9 +196,9 @@ const Core = (() => {
       let row = Array.from({ length: m + 1 }, (_, j) => j);
       for (const x of t) { if (typeof x === 'string') { row = step(row, x); continue; } let best = row.map(v => v + 1.5); for (const w of x) { let z = row; for (const c of w) z = step(z, c); best = best.map((v, j) => Math.min(v, z[j])); } row = best; }
       let cost = row[m], len = m; for (let j = 2; j < m; j++) { const v = row[j] + .35 * Math.min(m - j, 4); if (v < cost) { cost = v; len = j; } }
-      if (cost <= Math.max(.9, .24 * len)) r.push([cost, m, i]);
+      r.push([cost, m, i, len]);
     });
-    r.sort((a, b) => a[0] - b[0] || a[1] - b[1]); return r.filter(x => x[0] <= r[0][0] + .8).slice(0, 6).map(x => x[2]);
+    return r;
   }
   // ---- バスの番号さがし（基幹2・きかん2・kikan2・期間2・基幹二号） ----
   const numeral = s => s.replace(/([一二三四五六七八九])?十([一二三四五六七八九])?/g, (_, a, b) => ' 一二三四五六七八九'.indexOf(a || '一') * 10 + (b ? '一二三四五六七八九'.indexOf(b) + 1 : 0)).replace(/[一二三四五六七八九](?=\d*$)/g, c => '一二三四五六七八九'.indexOf(c) + 1);
@@ -171,6 +206,7 @@ const Core = (() => {
   let rkeys; const tidy = s => numeral(hira(s).replace(/[-－ー‐.。、,]/g, '').replace(/^(名古屋)?(市)?ばす(の)?/, '').replace(/(です|お願いします|おねがいします)$/, '').replace(/(号線|号系統|号車|系統|番線|番|号)?(の)?(ばす)?$/, ''));
   // 漢字まじりの言葉 q を、読み kana のとおりに 読めるか
   const reads = (q, kana) => { const Y = readings(); let at0 = new Set([0]); for (const c of q) { const n = new Set(); for (const p of at0) for (const w of /[ぁ-ん0-9a-z]/.test(c) ? [c] : Y[c] || []) if (kana.startsWith(w, p)) n.add(p + w.length); at0 = n; if (!n.size) return false; } return at0.has(kana.length); };
+  const begins = (q, kana) => { const Y = readings(); let at0 = new Set([0]); for (const c of q) { const n = new Set(); for (const p of at0) for (const w of /[ぁ-ん0-9a-z]/.test(c) ? [c] : Y[c] || []) if (kana.startsWith(w, p)) n.add(p + w.length); at0 = n; if (!n.size) return false; } return true; };
   function searchRoute(q0) {
     rkeys = rkeys || D.routes.map(r => { const k = tidy(r[0]), y = tidy(r[1].map(x => x[1] || x[0]).join('')); return { k, y, r: squash(r[3]), a: y.replace(/\d+$/, ''), n: (y.match(/\d+$/) || [''])[0] }; });
     const latin = /^[a-z0-9 .\-]+$/i.test(q0.normalize('NFKC')), q = latin ? squash(q0.normalize('NFKC')) : tidy(q0); if (!q || /^\d+$/.test(q) || q.length < 2) return [];
@@ -220,6 +256,6 @@ const Core = (() => {
   }
 
   const hhmm = t => { t = ((t % 1440) + 1440) % 1440; return Math.floor(t / 60) + ':' + pad(t % 60); };
-  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, guess, searchRoute, newRide, rideStep, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
+  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, town, guess, similar, similarRoute, searchRoute, newRide, rideStep, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

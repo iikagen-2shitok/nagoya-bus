@@ -164,6 +164,8 @@ const TABLE = `
 同じ名前の 乗り場が ほかにも あります。この乗り場の 番号は 分かりません。バス停の 行き先を たしかめてください。|There are other boarding places with the same name. This one's number is unknown. Check the destination shown at the stop.|같은 이름의 승차장이 더 있습니다. 이 승차장의 번호는 알 수 없습니다. 정류장의 행선지를 확인해 주세요.|还有其他同名的乘车点。此处编号不明，请确认站牌上的目的地。|還有其他同名的乘車處。此處編號不明，請確認站牌上的目的地。
 この 乗り場を 地図で 見る|See this boarding place on a map|이 승차장을 지도에서 보기|在地图上查看此乘车点|在地圖上查看此乘車處
 %1こ 見つかりました|%1 found|%1개를 찾았습니다|找到%1个|找到%1個
+乗りかえなしでは 行けません。近くの 行ける バス停です。|No direct bus there. These nearby stops can be reached.|갈아타지 않고는 갈 수 없습니다. 갈 수 있는 가까운 정류장입니다.|无法直达。以下是可直达的附近站点。|無法直達。以下是可直達的附近站點。
+ほかの %1こも 見る|Show %1 more|%1개 더 보기|再显示%1个|再顯示%1個
 見つかりません|Nothing found|찾을 수 없습니다|未找到|找不到
 乗りつぎの 割引|Transfer discount|환승 할인|换乘优惠|轉乘優惠
 交通ICカード マナカで 90分以内に 乗りつぐと、おとな 80円、子ども 40円 安くなります。|Transfer within 90 minutes using a manaca IC card and save 80 yen (adult) or 40 yen (child).|교통카드 마나카(manaca)로 90분 이내에 환승하면 어른 80엔, 어린이 40엔 할인됩니다.|使用manaca交通IC卡在90分钟内换乘，成人优惠80日元，儿童优惠40日元。|使用manaca交通IC卡在90分鐘內轉乘，成人優惠80日圓，兒童優惠40日圓。

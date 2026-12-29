@@ -141,7 +141,7 @@ let hearing = '', ask = null, micBad = false; // micBad: この スマホでは 
 const micBtn = id => Native.canHear() ? btn('mic', icon('mic') + `<span>${J(hearing === id ? '{聞|き}いています' : '{音声|おんせい}で {入力|にゅうりょく}')}</span>`, 'ear mic' + (hearing === id ? ' on' : ''), `data-v="${id}" aria-live="polite"`) : '';
 const search = (id, label, val) => `<label for="${id}">${J(label)}</label><input type="text" enterkeyhint="search" id="${id}" value="${esc(val || '')}" autocomplete="off" placeholder="${P('れい：おおぞね、きかん2')}">${id === 'q-place' ? '' : micBtn(id)}<div class="list" id="${id}-r"></div>`;
 // いつもの・近く・お気に入りの画面の いちばん上: 右上に「音声で入力」、聞こえたバス停は 題のすぐ下に出す
-const topBar = (t, v, img) => `<div class="topbar three">${btn('back', J('← もどる'), 'back')}${micBtn('q-top')}</div>${title(t, img)}${v.heard ? ((l, rs) => `<section class="card heard"><h2>「${esc(v.heard)}」</h2>${l.length || rs.length ? `<div class="list">${rs.map(routeBtn).join('')}${l.map(i => stopBtn(v.p === 'near' ? 'place' : 'addfav', i, v.p === 'near' ? '' : `<span class="sub">${J((v.p === 'marks' ? marks : favs).includes(i) ? '{入|はい}っています' : '＋ ふやす')}</span>`)).join('')}</div>` : none('{見|み}つかりません。もういちど {話|はな}してください。', 'b-surprise')}</section>`)(...(() => { const rs = findRoute(v.heard, C.search(v.heard).length).slice(0, 5); return [(rs.length ? C.search(v.heard) : find(v.heard)).slice(0, 5), rs]; })()) : ''}`;
+const topBar = (t, v, img) => `<div class="topbar three">${btn('back', J('← もどる'), 'back')}${micBtn('q-top')}</div>${title(t, img)}${v.heard ? (c => `<section class="card heard"><h2>「${esc(v.heard)}」</h2>${c.n ? `<div class="list">${candList(c, i => stopBtn(v.p === 'near' ? 'place' : 'addfav', i, v.p === 'near' ? '' : `<span class="sub">${J((v.p === 'marks' ? marks : favs).includes(i) ? '{入|はい}っています' : '＋ ふやす')}</span>`), 'top')}</div>` : none('{見|み}つかりません。もういちど {話|はな}してください。', 'b-surprise')}</section>`)(cands(v.heard, null, findRoute(v.heard, C.search(v.heard).length).slice(0, 5), false, more === 'top' + v.heard)) : ''}`;
 // 一覧の横の 小さなマップ。交通局の「市バス接近情報」をひらく（近く・いつもの・お気に入りの3か所だけ）
 const nowUrl = i => CONFIG.nowBus + encodeURIComponent(D.stops[i][0].replace('簞', '箪')); // 瓢簞山だけ、交通局のページは「箪」
 const withMap = (i, b) => `<div class="wm">${b}<a class="map" href="${nowUrl(i)}" target="_blank" rel="noopener">${icon('map')}<span>${J('{今|いま}のバス')}</span></a></div>`;
@@ -402,11 +402,11 @@ function results(e) {
   if (!e.value.trim()) { box.innerHTML = ''; return; }
   const byVoice = e.id === 'q-voice', among = byVoice ? ask && ask.among : e.id === 'q-dest' ? C.reachable(v.id) : null;
   const only = e.id === 'q-route' || (byVoice && ask && ask.id === 'q-route'), rs = findRoute(e.value.trim(), !only && C.search(e.value.trim(), among).length);
-  if (only) { tellCount(byVoice, rs.length); box.innerHTML = rs.length ? rs.map(routeBtn).join('') : none('{見|み}つかりません。ひらがなで ためしてください。', 'surprise'); return; }
-  const q = heard([e.value.trim()], among), sure = C.search(e.value.trim(), among), l = (rs.length ? C.search(q, among) : !byVoice && sure.length ? sure : find(q, among)).slice(0, byVoice ? 5 : 12), maybe = l.length && !sure.length && !C.search(q, among).length;
-  const top = rs.slice(0, 6); tellCount(byVoice, top.length + l.length); // 画面に出した数だけを言う
+  if (only) { const more = rs.length ? [] : C.similarRoute(e.value.trim(), 5); tellCount(byVoice, rs.length + more.length); box.innerHTML = rs.length ? rs.map(routeBtn).join('') : more.length ? perhaps() + more.map(routeBtn).join('') : none('{見|み}つかりません。ひらがなで ためしてください。', 'surprise'); return; }
+  const c = cands(e.value.trim(), among, rs, !byVoice, more === e.id + e.value);
+  tellCount(byVoice, c.n); // 画面に出した数だけを言う
   const act = { 'q-dest': 'dest', 'q-fav': 'addfav', 'q-place': 'place', 'q-from': 'from', 'q-voice': ask && ask.id === 'q-from' ? 'from' : among ? 'dest' : v.p === 'near' ? 'place' : 'addfav' }[e.id];
-  box.innerHTML = l.length || rs.length ? top.map(routeBtn).join('') + (maybe ? `<p class="sub" style="margin:0">${J('もしかして')}</p>` : '') + l.map(i => stopBtn(act, i)).join('') : none(among ? 'ここから {乗|の}りかえなしで {行|い}ける バス{停|てい}は {見|み}つかりません。' : '{見|み}つかりません。ひらがなで ためしてください。', 'surprise');
+  box.innerHTML = c.n ? candList(c, i => stopBtn(act, i), e.id) : none(among ? 'ここから {乗|の}りかえなしで {行|い}ける バス{停|てい}は {見|み}つかりません。' : '{見|み}つかりません。ひらがなで ためしてください。', 'surprise');
 }
 async function locate() {
   locating = true; locFail = false;
@@ -426,9 +426,22 @@ async function loadPrices() {
 }
 // 「えーと、栄のバス停まで お願いします」のような言い方からも、バス停の名前を取り出す
 // ふつうに さがして なければ、読みで さがす
-const find = (q, among) => { const l = C.search(q, among); return l.length ? l : C.guess(q, among); };
+// 候補を 5こまで。ぴったりでなくても、似ている名前を たして ならべる。5こより多いときは「ほかの◯こも 見る」
+let more = '';
+function cands(word, among, rs, typed, all) {
+  const q = heard([word], among), sure = C.search(word, among), hits = rs.length ? C.search(q, among) : typed && sure.length ? sure : C.search(q, among), hit = all ? hits : hits.slice(0, 5);
+  // 乗りかえなしで行けないバス停を さがしたとき: 行ける中で、そのバス停に近い所を ならべる
+  const far = among && !hit.length && !rs.length ? [word, q].map(t => C.search(t)[0]).find(i => i != null && among.size && !among.has(i)) : undefined;
+  const round = far === undefined ? [] : C.near(...C.center(far), 2000).map(x => x.stop).filter(i => among.has(i)).slice(0, 5);
+  const exact = typed && hit.some(i => D.stops[i][0] === word || D.stops[i][2] === word); // 打った文字が 1つの名前と ぴったり同じなら たさない
+  const like = far !== undefined || exact || rs.length || hit.length >= 5 ? [] : [...new Set([...(C.town(q) ? C.search(C.town(q), among) : []), ...C.guess(q, among), ...C.similar(q, among, 9)])].filter(i => !hit.includes(i)).slice(0, 5 - hit.length), top = rs.slice(0, 6);
+  return { top, hit, far, round, like, rest: hits.length - hit.length, n: top.length + hit.length + round.length + like.length };
+}
+const candList = (c, b, id) => c.top.map(routeBtn).join('') + c.hit.map(b).join('') + (c.rest ? btn('allhits', F('ほかの %1こも {見|み}る', c.rest), 'more', `data-v="${id}"`) : '')
+  + (c.round.length ? `<p class="sub" style="margin:0">${stopN(c.far)}<br>${J('{乗|の}りかえなしでは {行|い}けません。{近|ちか}くの {行|い}ける バス{停|てい}です。')}</p>` + c.round.map(b).join('') : '') + (c.like.length ? perhaps() + c.like.map(b).join('') : '');
+const perhaps = () => `<p class="sub" style="margin:0">${J('もしかして')}</p>`;
 function heard(l, among) {
-  const cut = t => t.replace(/[。、．，！？!?\s]/g, '').replace(/^(えーっと|えーと|えっと|あのー?|じゃあ)+/, '').replace(/(を?お願いします|おねがいします|です|だがね|でお?降ります|でお?降りたい(です)?|に?へ?行きたい(です)?|に行きます)$/, '').replace(/(まで|から|行き|に|へ|で)$/, '').replace(/の?(バス停留所|停留所|バス停|バスてい)$/, '');
+  const cut = t => t.replace(/[。、．，！？!?\s]/g, '').replace(/^(えーっと|えーと|えっと|あのー?|じゃあ)+/, '').replace(/(を?お願いします|おねがいします|です|だがね|でお?降ります|でお?降りたい(です)?|に?へ?行きたい(です)?|に行きます)$/, '').replace(/(まで|から|行き|に|へ|で)$/, '').replace(/の?(バス停留所|停留所|バス停|バスてい)$/, '').replace(/(?<=..)(系|方面|あたり|周辺|の?(近く|ちかく))の?$/, '');
   // 「大曽根駅」と言っても、バス停の名前が「大曽根」なら そちらでさがす（「大曽根駅西」も いっしょに出る）
   for (const t of l) { const q = cut(t), n = q.replace(/駅$/, ''); if (n !== q && byName(q) < 0 && byName(n) >= 0 && C.search(n, among).length) return n; }
   for (const f of [t => t.trim(), cut, t => cut(t).replace(/駅(前)?$/, '')]) for (const t of l) { const q = f(t); if (q && C.search(q, among).length) return q; }
@@ -475,6 +488,7 @@ const act = {
     else if (r === 'wait') showAlert('{確認|かくにん}を {待|ま}っています', J('{許可|きょか}が {出|で}ると、チップが {届|とど}きます。'));
     else if (r === 'fail') showAlert('チップが できませんでした', J('お{金|かね}は かかっていないか、App Storeなどの {購入|こうにゅう}の {記録|きろく}で たしかめてください。'), '', 'cry');
   },
+  allhits(e) { const x = e.v === 'top' ? null : $('#' + e.v); more = e.v + (x ? x.value : cur().heard); if (x) results(x); else render(); },
   retry: () => location.reload(), back: goBack, top: goTop,
   again: e => act.mic({ v: e.v, f: 1 }), slot: () => act.mic({ v: 'q-fav', k: 1 }), // 空いている所を押すと、検索のらん（文字でも 声でも）
   near: () => go('near'), favs: () => go('favs'), shops: () => go('shops'), tickets: () => go('tickets'), routes: () => go('routes'), group(e) { const l = routeGroups()[e.v]; l.length > 1 ? go('group', { id: e.v }) : go('route', { id: l[0] }); }, terminals: () => go('terminals'), terminal: e => go('terminal', { id: e.v }), settings: () => go('settings'), about: () => go('about'), privacy: () => go('privacy'),
