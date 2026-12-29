@@ -112,7 +112,7 @@ function talkStop(i) { const n = now(), a = C.departures(i, n).slice(0, 3).map(d
 const talkRide = () => talk((L, ck, name) => L.ride(name(stopSay(ride.stop))));
 function busCar() {
   const body = btn(favs.length ? 'favs' : 'pickfav', J('★ いつものバス{停|てい}'), 'go usual');
-  return `<div class="bus"><div class="win"><i></i><i></i><i></i><button type="button" class="seat" data-a="tips" aria-label="${P('{応援|おうえん}')}"><img src="${esc(CONFIG.driver)}" alt=""></button></div><section class="side">${body}</section><div class="wheels" aria-hidden="true"><i></i><i></i></div></div>`;
+  return `<div class="bus"><div class="win"><i></i><i></i><i></i><button type="button" class="seat" data-a="tips" aria-label="${P('{作|つく}っている{人|ひと}を {応援|おうえん}')}"><img src="${esc(CONFIG.driver)}" alt=""></button></div><section class="side">${body}</section><div class="wheels" aria-hidden="true"><i></i><i></i></div></div>`;
 }
 // 文字を打たなくても選べる「降りる場所」: 前に選んだ所 → いつものバス停・お気に入り → 便の多い大きなバス停
 function quickDest(id) {
@@ -310,7 +310,7 @@ const pages = {
     if (Native.isApp && !prices && !tipFail) loadPrices();
     const l = tipList(), show = ([id, y]) => Native.isApp ? esc(prices[id]) : y.toLocaleString() + J('{円|えん}'), dis = tipping ? ' disabled' : '';
     const k = Math.min(v.k == null ? Math.max(0, l.findIndex(t => t[0] === 'tip_1000')) : v.k, l.length - 1);
-    return back() + title('{応援|おうえん}') + `<div class="lively">${pic('b-wink')}${pic('b-happy')}</div><p>${J('このアプリは、ぜんぶ {無料|むりょう}です。チップを しなくても、{全部|ぜんぶ} {使|つか}えます。')}</p>
+    return back() + title('{作|つく}っている{人|ひと}を {応援|おうえん}') + `<div class="lively">${pic('b-wink')}${pic('b-happy')}</div><section class="card"><p>${J('「なごやバスなび」は、{個人|こじん}が {作|つく}っている アプリです。')}</p><p><b>${J('もらった {応援|おうえん}は、アプリを もっと {使|つか}いやすく {直|なお}すために {使|つか}います。')}</b></p></section><p>${J('このアプリは、ぜんぶ {無料|むりょう}です。チップを しなくても、{全部|ぜんぶ} {使|つか}えます。')}</p>
     ${Native.isSite ? `<p>${J('チップは、App Storeの アプリから できるように なります。この ページでは、お{金|かね}は かかりません。')}</p>` : l.length ? `<div class="list">${l.filter(t => CONFIG.tipButtons.includes(t[0])).map(t => btn('tip', `<b>${show(t)}</b>`, 'big', `data-v="${t[0]}"${dis}`)).join('')}
       ${v.own ? `<section class="card own"><h2>${J('{金額|きんがく}を {決|き}める')}</h2><div class="step">${btn('tipstep', '−', '', `data-v="${k - 1}" aria-label="${P('{減|へ}らす')}"${k ? '' : ' disabled'}`)}<output aria-live="polite">${show(l[k])}</output>${btn('tipstep', '＋', '', `data-v="${k + 1}" aria-label="${P('{増|ふ}やす')}"${k < l.length - 1 ? '' : ' disabled'}`)}</div>${btn('tip', J('この {金額|きんがく}で {応援|おうえん}'), 'go', `data-v="${l[k][0]}"${dis}`)}</section>` : btn('tipown', J('{金額|きんがく}を {決|き}める'), 'big')}</div><p class="sub">${J('1{回|かい}だけの {支払|しはら}いです。{毎月|まいつき} かかることは ありません。')}</p>`
       : none(tipFail ? 'いまは チップを {使|つか}えません。あとで もういちど ひらいてください。' : '{読|よ}みこんでいます', tipFail ? 'cry' : 'cap')}`;
@@ -322,8 +322,7 @@ const pages = {
     ${btn('privacy', J('プライバシーポリシー'))}${CONFIG.contactEmail ? `<section class="card"><h2 class="t">${J('お{問|と}い{合|あ}わせ')}</h2><p><a href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a></p></section>` : ''}`;
   },
   privacy() {
-    const p = [['{集|あつ}める{情報|じょうほう}', 'このアプリは、あなたの{情報|じょうほう}を {集|あつ}めません。{名前|なまえ}や メールアドレスの {登録|とうろく}も ありません。'], ['{今|いま}いる{場所|ばしょ}', '{近|ちか}くのバス{停|てい}や お{店|みせ}を {出|だ}すときと、「{降|お}りる{合図|あいず}」のときだけ {使|つか}います。スマホの{中|なか}だけで {計算|けいさん}し、どこにも {送|おく}りません。'], ['マイク', 'マイクは、「{音声|おんせい}で {入力|にゅうりょく}」を {押|お}したときだけ {使|つか}います。{声|こえ}を {文字|もじ}に するために、AppleやGoogleに {送|おく}られることが あります。このアプリは {声|こえ}を {残|のこ}しません。'], ['いつものバス{停|てい}・お{気|き}に{入|い}り', 'あなたのスマホの{中|なか}だけに {残|のこ}ります。アプリを {消|け}すと、いっしょに {消|き}えます。'], ['{広告|こうこく}', '{広告|こうこく}は ありません。{人|ひと}の{動|うご}きを {調|しら}べる しくみも {入|い}れていません。'], ['{地図|ちず}アプリ', '「{地図|ちず}アプリで ひらく」を {押|お}すと、その{場所|ばしょ}が {地図|ちず}アプリに {伝|つた}わります。'], ['{今|いま}のバス', '「{今|いま}のバス」を {押|お}すと、{名古屋市|なごやし}{交通局|こうつうきょく}の ページが ひらきます。そのバス{停|てい}の {名前|なまえ}が ページに {伝|つた}わります。']];
-    return back() + title('プライバシーポリシー', 'bow') + p.map(([a, b]) => `<section class="card"><h2 class="t">${J(a)}</h2><p>${J(b)}</p></section>`).join('') + `<p class="sub">${J('{最後|さいご}に {直|なお}した{日|ひ}')}：${esc(CONFIG.privacyDate)}</p>`;
+    return back() + title('プライバシーポリシー', 'bow') + PRIVACY.map(([a, ...b]) => `<section class="card"><h2 class="t">${J(a)}</h2>${b.map(x => `<p>${J(x)}</p>`).join('')}</section>`).join('') + `<p class="sub">${J('{最後|さいご}に {直|なお}した{日|ひ}')}：${esc(CONFIG.privacyDate)}</p>`;
   }
 };
 const lineBtns = (id, not) => C.lines(id).filter(l => l.key !== not).map(l => btn('time', `<span class="split"><span>${headN(l.head)}<br><span class="no">${routeN(l.route)}</span></span>${poleCode(l.pole) ? `<span class="sub">${J('{乗|の}り{場|ば}')}<br><b style="font-size:24px;color:var(--hot)">${esc(poleCode(l.pole))}</b></span>` : ''}</span>`, '', `data-v="${id}" data-k="${l.key}"`)).join('');
@@ -360,12 +359,12 @@ const NOCHEER = ['tips', 'langs', 'time', 'paper', 'routes', 'group', 'route']; 
 let lastHtml = '';
 // quiet = 時間がたったときの書き直し。中身が同じなら さわらない（読み上げの とちゅうで 場所が消えないように）
 // コアラの絵は、押すと 応援の画面へ（応援の画面と、バスの合図の中では ただの絵）
-const koala = h => h.replace(/<img class="(?:pic|body [bc])"[^>]*>/g, x => `<button type="button" class="koala" data-a="tips" aria-label="${P('{応援|おうえん}')}">${x}</button>`);
+const koala = h => h.replace(/<img class="(?:pic|body [bc])"[^>]*>/g, x => `<button type="button" class="koala" data-a="tips" aria-label="${P('{作|つく}っている{人|ひと}を {応援|おうえん}')}">${x}</button>`);
 function render(focus, quiet) {
   const v = cur(); document.body.classList.toggle('nofuri', !furi); document.documentElement.lang = LANGS.find(l => l[0] === lang)[2];
   const f = document.activeElement, id = f && f.id, val = id && f.value, sel = id && f.selectionStart;
   const at = f && app.contains(f) && !id ? { h: f.tagName === 'H1', ...f.dataset } : null; // いま読んでいる所
-  const page = v.p === 'tips' ? pages.tips(v) : koala(pages[v.p](v)), html = page + (Native.isSite || NOCHEER.includes(v.p) ? '' : `<div class="cheer">${btn('tips', icon('heart') + `<span>${J('{応援|おうえん}')}</span>`, 'ear')}</div>`) + (v.p === 'home' ? '' : `<nav class="ends2">${btn('back', J('← もどる'))}${btn('top', icon('home') + `<span>${J('トップに もどる')}</span>`)}</nav>`) + (FOOT[v.p] && !page.includes('class="body') ? `<div class="foot">${koala(pic(FOOT[v.p]))}</div>` : '');
+  const page = v.p === 'tips' ? pages.tips(v) : koala(pages[v.p](v)), html = page + (Native.isSite || NOCHEER.includes(v.p) ? '' : `<div class="cheer">${btn('tips', icon('heart') + `<span>${J('{作|つく}っている{人|ひと}を {応援|おうえん}')}</span>`, 'ear')}</div>`) + (v.p === 'home' ? '' : `<nav class="ends2">${btn('back', J('← もどる'))}${btn('top', icon('home') + `<span>${J('トップに もどる')}</span>`)}</nav>`) + (FOOT[v.p] && !page.includes('class="body') ? `<div class="foot">${koala(pic(FOOT[v.p]))}</div>` : '');
   if (quiet && html === lastHtml) return bar();
   app.innerHTML = lastHtml = html;
   if (focus) { const h = app.querySelector('h1'); h && h.focus({ preventScroll: true }); }

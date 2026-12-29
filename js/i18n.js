@@ -170,6 +170,17 @@ const TABLE = `
 プライバシーポリシー|Privacy policy|개인정보 처리방침|隐私政策|隱私權政策
 お問い合わせ|Contact|문의|联系我们|聯絡我們
 集める情報|Information we collect|수집하는 정보|收集的信息|收集的資訊
+「降りる合図」が オンの間は、画面を 消していても 使うことが あります。|While the get-off alert is on, location may be used even when the screen is off.|하차 알림이 켜져 있는 동안에는 화면이 꺼져 있어도 위치를 사용할 수 있습니다.|下车提醒开启期间，即使屏幕关闭也可能使用位置信息。|下車提醒開啟期間，即使螢幕關閉也可能使用位置資訊。
+応援（チップ）|Tips|응원 (팁)|支持（打赏）|支持（打賞）
+お金の 支払いは、App Storeなどの お店が 行います。カード番号や 名前は、このアプリに とどきません。|Payments are handled by the App Store or other app store. This app never receives your card number or name.|결제는 App Store 등 앱 스토어가 처리합니다. 카드 번호나 이름은 이 앱에 전달되지 않습니다.|付款由App Store等应用商店处理。本应用不会收到您的卡号或姓名。|付款由App Store等應用程式商店處理。本應用程式不會收到您的卡號或姓名。
+ウェブ版|Web version|웹 버전|网页版|網頁版
+ブラウザで 見る ウェブ版は、GitHubという 会社の サーバーに おいています。安全のために、見た人の IPアドレス（ネットの 住所のような 番号）が GitHubに 記録されます。|The web version is hosted on GitHub's servers. For security, GitHub logs the IP address of visitors.|웹 버전은 GitHub라는 회사의 서버에 있습니다. 보안을 위해 방문자의 IP 주소가 GitHub에 기록됩니다.|网页版存放在GitHub公司的服务器上。为了安全，GitHub会记录访问者的IP地址。|網頁版存放在GitHub公司的伺服器上。為了安全，GitHub會記錄訪客的IP位址。
+ほかの会社|Other companies|다른 회사|其他公司|其他公司
+声や 支払いを あつかう Appleや Google、GitHubは、それぞれの 会社の きまりで 情報を 守ります。|Apple, Google and GitHub, which handle speech, payments or hosting, protect information under their own privacy policies.|음성이나 결제를 처리하는 Apple, Google, GitHub는 각 회사의 규정에 따라 정보를 보호합니다.|处理语音或付款的Apple、Google和GitHub按照各自的规定保护信息。|處理語音或付款的Apple、Google和GitHub依各自的規定保護資訊。
+やめたいとき|Turning things off|그만두고 싶을 때|想停止时|想停止時
+今いる場所と マイクは、スマホの 設定で いつでも 止められます。|You can turn off location and microphone access at any time in your phone's settings.|위치와 마이크 사용은 휴대폰 설정에서 언제든지 끌 수 있습니다.|您可以随时在手机设置中关闭位置和麦克风权限。|您可以隨時在手機設定中關閉位置和麥克風權限。
+お問い合わせの メール|Emails to us|문의 메일|咨询邮件|諮詢郵件
+もらった メールは、返事を するためだけに 使います。「消してほしい」と 書いてもらえれば 消します。|We use your email only to reply to you. Ask us to delete it and we will.|보내 주신 메일은 답장하는 데에만 사용합니다. 삭제를 요청하시면 삭제합니다.|您的邮件仅用于回复。如果您要求删除，我们会删除。|您的郵件僅用於回覆。如果您要求刪除，我們會刪除。
 このアプリは、あなたの情報を 集めません。名前や メールアドレスの 登録も ありません。|This app does not collect your information. You never register a name or email address.|이 앱은 사용자의 정보를 수집하지 않습니다. 이름이나 이메일 등록도 없습니다.|本应用不收集您的信息，也无需注册姓名或邮箱。|本App不收集您的資訊，也無需註冊姓名或電子郵件。
 今いる場所|My location|현재 위치|我的位置|我的位置
 近くのバス停や お店を 出すときと、「降りる合図」のときだけ 使います。スマホの中だけで 計算し、どこにも 送りません。|Used only to show nearby stops and shops, and for the get-off alert. It is processed on your phone and never sent anywhere.|가까운 정류장과 가게 표시, '하차 알림'에만 사용합니다. 휴대폰 안에서만 계산하며 어디에도 보내지 않습니다.|仅用于显示附近的车站和商店，以及“下车提醒”。只在手机内计算，不会发送到任何地方。|僅用於顯示附近的站牌和商店，以及「下車提醒」。只在手機內計算，不會傳送到任何地方。
@@ -256,7 +267,9 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 ★ お気に入りから 外す|★ Remove from favorites|★ 즐겨찾기에서 빼기|★ 从收藏移除|★ 從收藏移除
 ☆ お気に入りに 入れる|☆ Add to favorites|☆ 즐겨찾기에 추가|☆ 加入收藏|☆ 加入收藏
 いつものバス停・お気に入り|My stops and favorites|내 정류장·즐겨찾기|常用车站・收藏|常用站牌・收藏
-応援|Support us|응원|支持|支持
+作っている人を 応援|Support the maker|만든 사람 응원하기|支持开发者|支持開發者
+「なごやバスなび」は、個人が 作っている アプリです。|"Nagoya Bus Navi" is made by an individual.|‘나고야 버스 내비’는 개인이 만드는 앱입니다.|“名古屋公交导航”是由个人制作的应用。|「名古屋公車導航」是由個人製作的應用程式。
+もらった 応援は、アプリを もっと 使いやすく 直すために 使います。|Your support goes toward making this app easier to use.|보내 주신 응원은 앱을 더 쓰기 쉽게 고치는 데 사용합니다.|您的支持将用于让应用更好用。|您的支持將用於讓應用程式更好用。
 このアプリは、ぜんぶ 無料です。チップを しなくても、全部 使えます。|This app is completely free. Everything works without a tip.|이 앱은 모두 무료입니다. 팁을 주지 않아도 전부 사용할 수 있습니다.|本应用完全免费。不打赏也能使用全部功能。|本App完全免費。不打賞也能使用全部功能。
 1回だけの 支払いです。毎月 かかることは ありません。|One-time payment. You will not be charged every month.|한 번만 결제됩니다. 매달 청구되지 않습니다.|仅支付一次，不会按月扣费。|僅付款一次，不會按月扣款。
 いまは チップを 使えません。あとで もういちど ひらいてください。|Tips are not available now. Please try again later.|지금은 팁을 사용할 수 없습니다. 나중에 다시 열어 주세요.|目前无法打赏，请稍后再试。|目前無法打賞，請稍後再試。
