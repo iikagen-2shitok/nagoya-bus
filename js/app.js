@@ -275,15 +275,18 @@ const pages = {
       return btn('rhead', ends(a, z, same ? headN(head) : ''), o ? 'on' : '', `data-v="${n}" aria-expanded="${o}"`) + (o ? `<div class="card">${pats.length > 1 ? `<p>${J('とまる{所|ところ}が ちがうバスが あります。')}</p><div class="list">${pats.map((p, i) => btn('way', `<span>${only(pats, p)}<span class="sub">${D.pats[p][2].length}${J('か{所|しょ}')}</span></span>`, i === k ? 'on' : '', `data-v="${i}" aria-pressed="${i === k}"`)).join('')}</div>` : ''}<h3>${J('とまるバス{停|てい}')}</h3><p class="sub">${J('バス{停|てい}を {押|お}すと、{時刻表|じこくひょう}が {出|で}ます。')}</p><ol class="stops">${D.pats[pats[k]][2].map(p => `<li>${btn('rstop', `<span>${stopN(C.stopOf(p))}</span><span class="sub">${J('{時刻表|じこくひょう}')}</span>`, '', `data-v="${C.stopOf(p)}" data-r="${v.id}" data-h="${head}" data-p="${p}"`)}</li>`).join('')}</ol></div>` : ''); }).join('')}</div>`;
   },
   shops(v) {
-    const names = ['コンビニ', 'スーパー', 'カフェ', '{薬局|やっきょく}・ドラッグストア']; v.k = v.k || 0;
+    const names = ['コンビニ', 'スーパー', 'カフェ', 'ファストフード', 'ファミレス', '{薬局|やっきょく}・ドラッグストア'], sets = [[0, 1], [2, 3, 4], [5]]; v.k = v.k || 0; // ボタン3つ。中は 見出しで分ける
     if (!shops) return back() + title('まわりのお{店|みせ}') + none('お{店|みせ}のデータを よみこめませんでした。', 'cry') + btn('retry', J('もういちど ためす'));
     if (!place && !locating && !locFail) locate();
     let h = back() + title('まわりのお{店|みせ}');
     if (locating) return h + none('{今|いま}いる{場所|ばしょ}を {調|しら}べています', 'cap');
     if (!place) return h + none('{今|いま}いる{場所|ばしょ}が {分|わ}かりませんでした。{近|ちか}くのバス{停|てい}を {選|えら}んでください。', 'b-surprise') + chooser();
-    h += `<p>${place.stop != null ? F('%1 から', `<b>${stopN(place.stop)}</b>`) : J('{今|いま}いる{場所|ばしょ}から')} ${J('1km{以内|いない}・{近|ちか}い{順|じゅん}')}</p><div class="row">${names.map((n, i) => btn('kind', `<span>${J(n)}</span>`, i === v.k ? 'on' : '', `data-v="${i}" aria-pressed="${i === v.k}"`)).join('')}</div>`;
-    const l = shops.filter(s => s[0] === v.k).map(s => [s, C.dist(place.lat, place.lon, s[2], s[3])]).filter(x => x[1] <= 1000).sort((a, b) => a[1] - b[1]).slice(0, TOP);
-    h += l.length ? `<div class="list">${l.map(([s, d]) => `<div class="card" style="margin:0"><p class="split" style="margin-top:0"><b style="font-size:21px">${seg(s[1])}</b><span><span class="sub">${J('{歩|ある}いて')}</span> <b>${C.walk(d)}</b>${J('{分|ふん}')}</span></p><a class="btn" style="text-align:center" target="_blank" rel="noopener" href="${esc(Native.mapUrl(s[2], s[3], s[1].map(x => x[0]).join('')))}">${J('{地図|ちず}アプリで ひらく')}</a></div>`).join('')}</div>` : `<p class="none">${J('1km{以内|いない}に ありません。')}</p>`;
+    h += `<p>${place.stop != null ? F('%1 から', `<b>${stopN(place.stop)}</b>`) : J('{今|いま}いる{場所|ばしょ}から')} ${J('1km{以内|いない}・{近|ちか}い{順|じゅん}')}</p><div class="row kinds">${sets.map((g, i) => btn('kind', `<span>${g.map(k => J(names[k])).join('・<wbr>')}</span>`, i === v.k ? 'on' : '', `data-v="${i}" aria-pressed="${i === v.k}"`)).join('')}</div>`;
+    for (const k of sets[v.k]) {
+    const n = sets[v.k].length > 1 ? 3 : TOP; if (n === 3) h += `<h2>${J(names[k])}</h2>`; // 見出しが2つ以上なら 3こずつ
+    const l = shops.filter(s => s[0] === k).map(s => [s, C.dist(place.lat, place.lon, s[2], s[3])]).filter(x => x[1] <= 1000).sort((a, b) => a[1] - b[1]), all = (v.all || []).includes(k) || l.length <= n + (n === 3 ? 1 : 3);
+    h += l.length ? `<div class="list">${(all ? l : l.slice(0, n)).map(([s, d]) => `<div class="card" style="margin:0"><p class="split" style="margin-top:0"><b${s[0] === 2 ? ' class="own"' : ''} style="font-size:21px">${seg(s[1])}</b><span><span class="sub">${J('{歩|ある}いて')}</span> <b>${C.walk(d)}</b>${J('{分|ふん}')}</span></p><a class="btn" style="text-align:center" target="_blank" rel="noopener" href="${esc(Native.mapUrl(s[2], s[3], s[1].map(x => x[0]).join('')))}">${J('{地図|ちず}アプリで ひらく')}</a></div>`).join('')}${all ? '' : btn('allshops', F('ほかの %1こも {見|み}る', l.length - n), 'more', `data-v="${k}"`)}</div>` : `<p class="none">${J('1km{以内|いない}に ありません。')}</p>`;
+    }
     return h + `<h2>${J('ちがう{場所|ばしょ}で {調|しら}べる')}</h2>${chooser()}<p class="sub">${J('お{店|みせ}のデータ')}：© Overture Maps Foundation</p>`;
   },
   tickets() {
@@ -508,7 +511,7 @@ const act = {
   redo: () => inPlace(v => { v.dest = v.line = v.sel = null; v.more = false; }), redoline: () => inPlace(v => v.line = v.sel = null), more: () => inPlace(v => v.more = true),
   take: e => { inPlace(v => { v.sel = e.v; v.line = e.v.split('@')[0]; }); const c = app.querySelector('.card'); c && c.scrollIntoView({ block: 'start' }); },
   head: (e) => inPlace(v => { v.head = v.head === +e.v ? null : +e.v; v.sel = v.line = null; }), pick: e => inPlace(v => v.sel = e.v),
-  rhead: e => inPlace(v => { v.head = v.head === +e.v ? null : +e.v; v.way = 0; }), way: e => inPlace(v => v.way = +e.v), kind: e => inPlace(v => v.k = +e.v),
+  rhead: e => inPlace(v => { v.head = v.head === +e.v ? null : +e.v; v.way = 0; }), way: e => inPlace(v => v.way = +e.v), kind: e => inPlace(v => { v.k = +e.v; v.all = []; }), allshops: e => inPlace(v => v.all = [...(v.all || []), +e.v]),
   lang: () => go('langs'), setlang(e) { lang = e.v; store.set('lang', lang); if (isJa()) { voice = lang === 'nagoya' ? 'nagoya' : 'std'; store.set('voice', voice); } Native.hush(); goBack(); if (ride && !ride.done) startRide(); },
   furi(e) { furi = !!e.v; store.set('furi', furi); render(); },
   print(e) { $('#print').innerHTML = `<style>${pcss}</style>` + oldNote() + sheet(+e.v, e.k); Native.print(D.stops[+e.v][0] + ' 時刻表', `<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><style>${pcss}</style>${oldNote()}${sheet(+e.v, e.k)}</html>`); }, save: e => save(+e.v),
