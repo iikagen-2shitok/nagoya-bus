@@ -54,9 +54,9 @@ const Native = (() => {
     if (!isApp) return;
     if (P.LocalNotifications) {
       try { await P.LocalNotifications.createChannel({ id: 'bus', name: 'バスのお知らせ', importance: 5, vibration: true }); } catch (e) {}
-      P.LocalNotifications.addListener('localNotificationReceived', n => onAlert(n.title, n.body));
+      try { await P.LocalNotifications.addListener('localNotificationReceived', n => onAlert(n.title, n.body)); } catch (e) {}
     }
-    if (P.App) P.App.addListener('backButton', cb.back);
+    if (P.App) try { await P.App.addListener('backButton', cb.back); } catch (e) {}
   }
   // 声。アプリ（Android）では TextToSpeech、そのほかは スマホに入っている声
   const synth = window.speechSynthesis; let turn = 0, saying = [];

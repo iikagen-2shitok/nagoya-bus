@@ -215,7 +215,8 @@ const Core = (() => {
     let i = 1; while (i < r.dest && r.len[i] < r.at) i++;
     const f = (r.at - r.len[i - 1]) / Math.max(1, r.len[i] - r.len[i - 1]), sched = r.pts[i - 1][2] + f * (r.pts[i][2] - r.pts[i - 1][2]);
     const gap = r.len[r.dest] - r.len[r.dest - 1], line = r.dest > 1 ? r.len[r.dest - 1] + (gap < 150 ? -30 : 40) : gap < 150 ? 0 : gap * .3;
-    return { fire: r.at >= line, late: Math.max(0, now - sched) };
+    // 道から200mより離れているとき（並行道路・回り道）は、おくれを信じない。予約を先へのばして 鳴らないことを ふせぐ
+    return { fire: r.at >= line, late: best > 200 ? null : Math.max(0, now - sched) };
   }
 
   const hhmm = t => { t = ((t % 1440) + 1440) % 1440; return Math.floor(t / 60) + ':' + pad(t % 60); };

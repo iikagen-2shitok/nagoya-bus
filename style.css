@@ -36,6 +36,7 @@ small,.sub{font-size:16px;color:var(--sub);font-weight:500}.on .sub{color:#fff}
 .side{color:var(--ink)}.side>*{position:relative}
 .wheels{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:0 15%}.wheels i{width:60px;height:60px;border-radius:50%;background:#cfe9df;border:18px solid #123a30}
 .quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.quick button{text-align:center;border-color:var(--main)}
+.quick .long{grid-column:span 2}@media(max-width:340px){.quick .long{grid-column:auto}}
 .menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .menu button{min-height:128px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;font-size:21px;line-height:1.55;border:0;border-radius:24px;padding:12px 6px}
 .menu .wide{grid-column:1/-1;min-height:86px;flex-direction:row;gap:14px}

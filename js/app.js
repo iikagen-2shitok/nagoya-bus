@@ -122,7 +122,7 @@ function busCar() {
 function quickDest(id) {
   const r = C.reachable(id), old = store.list('dests', isName).map(byName), hub = [...r].sort((a, b) => C.weight(b) - C.weight(a));
   const l = [...new Set([...old, ...favs, ...marks, ...hub])].filter(i => r.has(i)).slice(0, 6);
-  return l.map(i => btn('dest', `<span>${stopN(i)}</span>`, '', `data-v="${i}"`)).join('');
+  return l.map(i => btn('dest', `<span>${stopN(i)}</span>`, isLong(i), `data-v="${i}"`)).join('');
 }
 
 // ---- 部品 ----
@@ -145,6 +145,7 @@ const topBar = (t, v, img) => `<div class="topbar three">${btn('back', J('← �
 // 一覧の横の 小さなマップ。交通局の「市バス接近情報」をひらく（近く・いつもの・お気に入りの3か所だけ）
 const nowUrl = i => CONFIG.nowBus + encodeURIComponent(D.stops[i][0].replace('簞', '箪')); // 瓢簞山だけ、交通局のページは「箪」
 const withMap = (i, b) => `<div class="wm">${b}<a class="map" href="${nowUrl(i)}" target="_blank" rel="noopener">${icon('map')}<span>${J('{今|いま}のバス')}</span></a></div>`;
+const isLong = i => D.stops[i][0].length > 9 ? 'long' : ''; // 長い名前は、ボタンを2つぶんの はばにする
 const stopBtn = (act, i, right = '') => btn(act, `<span class="split"><span>${stopN(i)}</span>${right ? `<span>${right}</span>` : ''}</span>`, '', `data-v="${i}"`);
 
 // くわしいカード
@@ -205,7 +206,7 @@ const pages = {
   search(v) { // 乗る場所 → 降りる場所。両方きまったら、その2つを通るバスの画面へ（v.id = 乗る場所）
     const has = v.id != null, near = place ? C.near(place.lat, place.lon).slice(0, 3).map(x => x.stop) : [];
     const quick = [...new Set([...near, ...favs, ...marks, ...['名古屋駅', '栄', '金山'].map(byName)])].filter(i => i >= 0).slice(0, 6);
-    return back() + title('バスを さがす') + `<section class="card geton"><h2 class="t">1　${J('{乗|の}る{場所|ばしょ}')}</h2>` + (has ? `<p class="split"><b style="font-size:24px">${stopN(v.id)}</b>${btn('refrom', J('えらびなおす'), '', 'style="width:auto"')}</p>` : `<div class="quick">${quick.map(i => btn('from', `<span>${stopN(i)}</span>`, '', `data-v="${i}"`)).join('')}</div><div style="height:14px"></div>${search('q-from', 'ほかの {場所|ばしょ}を {入力|にゅうりょく}', v.q)}`)
+    return back() + title('バスを さがす') + `<section class="card geton"><h2 class="t">1　${J('{乗|の}る{場所|ばしょ}')}</h2>` + (has ? `<p class="split"><b style="font-size:24px">${stopN(v.id)}</b>${btn('refrom', J('えらびなおす'), '', 'style="width:auto"')}</p>` : `<div class="quick">${quick.map(i => btn('from', `<span>${stopN(i)}</span>`, isLong(i), `data-v="${i}"`)).join('')}</div><div style="height:14px"></div>${search('q-from', 'ほかの {場所|ばしょ}を {入力|にゅうりょく}', v.q)}`)
       + `</section><section class="card getoff"><h2 class="t">2　${J('{降|お}りる{場所|ばしょ}')}</h2>` + (has ? `<div class="quick">${quickDest(v.id)}</div><div style="height:14px"></div>${search('q-dest', 'ほかの {場所|ばしょ}を {入力|にゅうりょく}', v.q)}` : `<p>${J('{先|さき}に {乗|の}る{場所|ばしょ}を {選|えら}んでください。')}</p>`) + '</section>';
   },
   stop(v) {
@@ -403,9 +404,9 @@ function results(e) {
   const only = e.id === 'q-route' || (byVoice && ask && ask.id === 'q-route'), rs = findRoute(e.value.trim(), !only && C.search(e.value.trim(), among).length);
   if (only) { tellCount(byVoice, rs.length); box.innerHTML = rs.length ? rs.map(routeBtn).join('') : none('{見|み}つかりません。ひらがなで ためしてください。', 'surprise'); return; }
   const q = heard([e.value.trim()], among), sure = C.search(e.value.trim(), among), l = (rs.length ? C.search(q, among) : !byVoice && sure.length ? sure : find(q, among)).slice(0, byVoice ? 5 : 12), maybe = l.length && !sure.length && !C.search(q, among).length;
-  tellCount(byVoice, rs.length + l.length);
+  const top = rs.slice(0, 6); tellCount(byVoice, top.length + l.length); // 画面に出した数だけを言う
   const act = { 'q-dest': 'dest', 'q-fav': 'addfav', 'q-place': 'place', 'q-from': 'from', 'q-voice': ask && ask.id === 'q-from' ? 'from' : among ? 'dest' : v.p === 'near' ? 'place' : 'addfav' }[e.id];
-  box.innerHTML = l.length || rs.length ? rs.slice(0, 6).map(routeBtn).join('') + (maybe ? `<p class="sub" style="margin:0">${J('もしかして')}</p>` : '') + l.map(i => stopBtn(act, i)).join('') : none(among ? 'ここから {乗|の}りかえなしで {行|い}ける バス{停|てい}は {見|み}つかりません。' : '{見|み}つかりません。ひらがなで ためしてください。', 'surprise');
+  box.innerHTML = l.length || rs.length ? top.map(routeBtn).join('') + (maybe ? `<p class="sub" style="margin:0">${J('もしかして')}</p>` : '') + l.map(i => stopBtn(act, i)).join('') : none(among ? 'ここから {乗|の}りかえなしで {行|い}ける バス{停|てい}は {見|み}つかりません。' : '{見|み}つかりません。ひらがなで ためしてください。', 'surprise');
 }
 async function locate() {
   locating = true; locFail = false;
@@ -514,7 +515,7 @@ const act = {
   },
   unride: async () => { await stopRide(); render(); }, closealert: closeAlert
 };
-const armAlarm = (a, more) => Native.notifyAt(a.id, a.time, P('まもなく バスが{来|き}ます'), `${a.stop}　${P('%1{発|はつ}').replace('%1', a.t)}${more ? '　' + more : ''}`);
+const armAlarm = (a, more) => Native.notifyAt(a.id, a.time, P('まもなく バスが{来|き}ます'), `${a.stop}　${P('%1{発|はつ}').replace('%1', a.t)}${more ? '　' + more : ''}`).then(ok => { if (!!a.noBell === ok) { a.noBell = !ok; bar(); } return ok; });
 // 降りる合図: 位置で判断。位置が取れないときのために、時刻表の時刻でも予約しておく
 const RIDE = 1, say = () => { const s = D.stops[ride.stop], n = isJa() ? s[0] : `${s[0]} (${lang === 'ko' ? Hangul.conv(s[2]) : s[3]})`; return [ride.title = P('つぎで{降|お}りるよ'), P('{次|つぎ}は %1 です').replace('%1', n)]; };
 // 時刻表の時間で鳴らすときの文。たしかではないので「そろそろ」と言い、位置で見るのは続ける
@@ -532,18 +533,20 @@ function startRide() {
     if (!ride || ride.done) return;
     const s = C.rideStep(ride.r, la, lo, Date.now(), acc);
     if (s.fire || s.late !== null) { ride.ok = Date.now(); if (!ride.gps) { ride.gps = true; bar(); } }
-    if (s.fire) { ride.done = true; Native.cancel(RIDE).then(() => Native.notifyAt(RIDE, Date.now(), ...say())); Native.untrack(); }
+    if (s.fire) { const me = ride, w = say(); ride.done = true; ride.fired = Date.now(); saveRide(); Native.untrack(); Native.cancel(RIDE).then(() => ride === me && Native.notifyAt(RIDE, Date.now(), ...w)); } // 文は先に作る。鳴らす前に「やめる」を押したら 鳴らさない
     else if (s.late !== null && Date.now() - last > 20000) { last = Date.now(); ride.late = s.late; plan(Math.max(Date.now() + 45000, C.planTime(ride.r) + s.late)); saveRide(); } // おくれに合わせて予約を直す
   }, P('{降|お}りる{合図|あいず}'), P('{降|お}りるバス{停|てい}が{近|ちか}づいたら{知|し}らせます'), () => { if (ride) { ride.ok = 0; bar(); } });
 }
 async function stopRide() { ride = null; store.set('ride', null); await Native.untrack(); await Native.cancel(RIDE); }
+const noBell = () => `<br><small><b>${J('お{知|し}らせを {予約|よやく}できませんでした。{画面|がめん}を ひらいたままに してください。')}</b></small>`;
 function bar() {
   alarms = alarms.filter(a => a.end > Date.now());
   if (ride && !ride.done && Date.now() > ride.r.pts[ride.r.dest][2] + (ride.late || 0) + 12e5) stopRide(); // 着いて20分たったら、おわりにする
-  const h = ride ? `<div class="in"><span>${J('{降|お}りる{合図|あいず}')}：${stopN(ride.stop)}<br><small>${J(Date.now() - ride.ok > 60000 ? '{場所|ばしょ}が {分|わ}からないので、{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせます。' : ride.gps ? '{場所|ばしょ}を {見|み}ています' : '{場所|ばしょ}を {調|しら}べています')}</small>${ride.noBell ? `<br><small><b>${J('お{知|し}らせを {予約|よやく}できませんでした。{画面|がめん}を ひらいたままに してください。')}</b></small>` : ''}</span>${btn('unride', J('やめる'))}</div>` : alarms.length ? `<div class="in"><span>${esc(alarms[0].t)} ${J('の 5{分前|ふんまえ}に お{知|し}らせ')}</span>${btn('unalarm', J('やめる'), '', `data-v="${alarms[0].id}"`)}</div>` : '';
+  const h = ride ? `<div class="in"><span>${J('{降|お}りる{合図|あいず}')}：${stopN(ride.stop)}<br><small>${J(Date.now() - ride.ok > 60000 ? '{場所|ばしょ}が {分|わ}からないので、{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせます。' : ride.gps ? '{場所|ばしょ}を {見|み}ています' : '{場所|ばしょ}を {調|しら}べています')}</small>${ride.noBell ? noBell() : ''}</span>${btn('unride', J('やめる'))}</div>` : alarms.length ? `<div class="in"><span>${esc(alarms[0].t)} ${J('の 5{分前|ふんまえ}に お{知|し}らせ')}${alarms.some(a => a.noBell) ? noBell() : ''}</span>${btn('unalarm', J('やめる'), '', `data-v="${alarms[0].id}"`)}</div>` : '';
   Native.awake(!!(ride || alarms.length));
   if ($('#bar').innerHTML !== h) $('#bar').innerHTML = h;
 }
+const arrived = () => showAlert('つぎで\n{降|お}りるよ', stopN(ride.stop), canTalk() ? btn('talkride', icon('ear') + `<span>${J('{声|こえ}で {聞|き}く')}</span>`, 'ear') : '', 'c-point', true);
 function showAlert(t, b, extra = '', img = '', big = false) {
   const a = $('#alert'); a.className = big ? '' : 'mini';
   a.innerHTML = `<div class="box">${img === 'yatta' ? `<div class="yatta">${pic('b-wink')}${pic('b-happy')}</div>` : img ? pic(img) : ''}<h2 id="alert-t">${J(t)}</h2>${b ? `<p>${b}</p>` : ''}${extra}${btn('closealert', J(big ? 'わかった' : '← もどる'))}</div>`; a.hidden = false; a.querySelector('button').focus();
@@ -566,18 +569,29 @@ let calm; const later = e => { e.seen = e.value; clearTimeout(calm); calm = setT
 document.addEventListener('input', e => { if (/^q-/.test(e.target.id)) Native.touchApple ? later(e.target) : results(e.target); });
 setInterval(() => { const e = document.activeElement; if (e && /^q-/.test(e.id) && e.value !== (e.seen || '')) Native.touchApple ? later(e) : results(e); }, 400); // キーボードの声は、入力の合図が 来ないことがある
 let shown = '';
-function tick() { const m = C.hhmm(now().getHours() * 60 + now().getMinutes()); bar(); if (m !== shown) { shown = m; if (!/^q-/.test((document.activeElement || {}).id || '') && $('#alert').hidden && ['home', 'stop', 'favs', 'usual', 'marks'].includes(cur().p)) render(false, true); } }
+function tick() {
+  // 画面を閉じている間に 合図が鳴ったあと、アプリを開いた: 10分以内なら 同じ合図を画面に出す。それより後なら おわりにする
+  if (ride && ride.done && !document.hidden && $('#alert').hidden) { const past = Date.now() - (ride.fired || 0); if (past > 6e5) stopRide(); else if (past > 1500) arrived(); }
+  const m = C.hhmm(now().getHours() * 60 + now().getMinutes()); bar(); if (m !== shown) { shown = m; if (!/^q-/.test((document.activeElement || {}).id || '') && $('#alert').hidden && ['home', 'stop', 'favs', 'usual', 'marks'].includes(cur().p)) render(false, true); } }
 
+// 古いページと 新しい部品が まざっていたら、読みなおす（くり返さないように、30秒に1回まで）
+function mixed() {
+  if (!window.__swap && document.documentElement.dataset.v === CONFIG.build) return false;
+  try { if (Date.now() - (+sessionStorage.getItem('nbn.re') || 0) < 30000) return false; sessionStorage.setItem('nbn.re', Date.now()); } catch (e) { return false; }
+  location.reload(); return true;
+}
 (async () => {
+  if (mixed()) return;
   try {
     const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
     const [b, s] = await Promise.all([get('data/bus.json'), get('data/shops.json').catch(() => null)]); // お店のデータだけ だめなときも、バスは見られるように
     C.load(b); D = C.D; shops = s;
   } catch (e) { app.innerHTML = `<div class="wait">${pic('cry')}${J('よみこめませんでした。')}<br>${btn('retry', J('もういちど ためす'))}</div>`; return; }
+  if (mixed()) return;
   // 名前でおぼえておく（ダイヤ改正で番号が変わっても、お気に入りが残るように）
   favs = store.list('favs', isName).map(byName).filter(i => i >= 0).slice(0, MAX); marks = store.list('marks', isName).map(byName).filter(i => i >= 0).slice(0, MARKS);
   await Native.init({ back: goBack, alert(t, body) {
-    if (ride && t === ride.title) { ride.done = true; Native.untrack(); showAlert('つぎで\n{降|お}りるよ', stopN(ride.stop), canTalk() ? btn('talkride', icon('ear') + `<span>${J('{声|こえ}で {聞|き}く')}</span>`, 'ear') : '', 'c-point', true); }
+    if (ride && t === ride.title) { ride.done = true; Native.untrack(); arrived(); }
     else if (ride && t === ride.soft) { ride.softDone = true; saveRide(); showAlert('そろそろ\n{降|お}ります', `${stopN(ride.stop)}<br><small>${J('{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせています。バスが おくれていると、まだ {先|さき}です。{外|そと}や バスの {放送|ほうそう}で たしかめてください。')}</small>`, '', 'c-point', true); }
     else { const a = alarms.find(x => body.startsWith(x.stop)); showAlert('まもなく\nバスが{来|き}ます', a ? stopN(byName(a.stop)) + '　' + esc(a.t) : '', '', 'c-driver', true); }
   } });

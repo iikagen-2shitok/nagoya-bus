@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-v="dd08f9a9293b">
 <head>
 <meta charset="utf-8">
 <title>なごやバスなび（非公式）｜名古屋の市バス 時刻表・近くのバス停</title>
@@ -33,7 +33,10 @@
   function stuck() { if (!window.__app && !document.querySelector('[data-a=retry]')) document.getElementById('app').innerHTML = '<div class="wait">よみこみに じかんが かかっています。<br>でんぱを たしかめて、ボタンを おしてください。<br><small>Loading is taking too long.</small><br><button class="btn" data-a="retry" onclick="location.reload()">もういちど ためす / Try again</button></div>'; }
   addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') setTimeout(stuck, 300); }, true);
   addEventListener('error', function (e) { if (e.message) setTimeout(stuck, 300); });
+  addEventListener('unhandledrejection', function () { setTimeout(stuck, 300); });
   setTimeout(stuck, 15000);
+  // 読みこんでいる最中に 新しい版へ入れかわったら 印をつける（app.js が読みなおす）
+  var sw = navigator.serviceWorker; if (sw && sw.controller) sw.addEventListener('controllerchange', function () { window.__swap = 1; });
 })();
 </script>
 <script src="js/i18n.js"></script>
