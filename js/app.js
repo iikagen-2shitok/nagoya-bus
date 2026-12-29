@@ -418,11 +418,11 @@ function heard(l, among) {
 }
 function voicePanel(id) {
   const a = $('#alert'); a.className = 'mini voice';
-  a.innerHTML = `<div class="box"><div id="v-say" role="status"></div><textarea id="q-voice" rows="1" aria-label="${P('バス{停|てい}の{名前|なまえ}')}" placeholder="${P('れい：おおぞね、ozone')}"></textarea><div class="list" id="q-voice-r"></div>${Native.canTry() ? btn('again', icon('mic') + `<span>${J('{押|お}して {話|はな}す')}</span>`, 'ear', `data-v="${id}"`) : ''}${btn('closealert', J('← もどる'))}</div>`; a.hidden = false;
+  a.innerHTML = `<div class="box"><div id="v-say" role="status"></div><textarea id="q-voice" rows="1" aria-label="${P('バス{停|てい}の{名前|なまえ}')}" placeholder="${P('れい：おおぞね、ozone')}"></textarea><div class="list" id="q-voice-r"></div>${Native.canTry() ? btn('again', icon('mic') + `<span>${J('{押|お}して {話|はな}す')}</span>`, 'ear go', `data-v="${id}"`) : ''}${btn('closealert', J('← もどる'))}</div>`; a.hidden = false;
 }
 function voiceSay(k, t) {
-  const on = k === 'on' || k === 'text', a = $('#alert'), h = on ? '{聞|き}いています' : k === 'denied' ? 'マイクが {使|つか}えません' : k === 'none' ? '{聞|き}きとれませんでした' : 'バス{停|てい}を さがす'; a.classList.toggle('on', on);
-  $('#v-say').innerHTML = `<h2 id="alert-t">${on ? icon('mic') : ''}<span>${J(h)}</span></h2><p>${k === 'text' ? `「${esc(t)}」` : J(on ? 'バス{停|てい}の{名前|なまえ}を {話|はな}してください。' : '{下|した}の {白|しろ}い らんを {押|お}して、{文字|もじ}を {打|う}つか、キーボードの マイクの しるしを {押|お}して {話|はな}してください。')}</p>`;
+  const on = /^(on|text|wait)$/.test(k), a = $('#alert'), h = k === 'wait' ? 'すこし {待|ま}ってください' : on ? '{聞|き}いています' : k === 'denied' ? 'マイクが {使|つか}えません' : k === 'none' ? '{聞|き}きとれませんでした' : 'バス{停|てい}を さがす'; a.classList.toggle('on', on);
+  $('#v-say').innerHTML = `<h2 id="alert-t">${on ? icon('mic') : ''}<span>${J(h)}</span></h2><p>${k === 'text' ? `「${esc(t)}」` : J(k === 'wait' ? 'マイクを {使|つか}う {準備|じゅんび}を しています。「{許可|きょか}」と {出|で}たら {押|お}してください。' : on ? 'バス{停|てい}の{名前|なまえ}を {話|はな}してください。' : k !== 'key' ? '{通話中|つうわちゅう}や、ほかのアプリが マイクを {使|つか}っていると {聞|き}きとれません。{下|した}の らんに {文字|もじ}でも {入|い}れられます。' : Native.canTry() ? '{白|しろ}い らんに {文字|もじ}を {打|う}つか、「{押|お}して {話|はな}す」を {押|お}してください。' : '{白|しろ}い らんに {文字|もじ}を {打|う}ってください。')}</p>`;
 }
 const act = {
   // 声で入れる: 聞こえた文字から バス停をさがして、下に出す（えらぶのは 本人）
@@ -434,12 +434,12 @@ const act = {
     if (keys) { me.typing = true; voiceSay('key'); return Native.touchApple || $('#q-voice').focus(); } // iPhone・iPad では、本人が らんを押す（かってに開いた キーボードでは、声が 入らないことがある）
     // 聞きまちがいを へらすヒント（iPhone）: 行けるバス停か、近くのバス停の名前
     const hint = [...(me.among || (place ? C.near(place.lat, place.lon, 5000).map(x => x.stop) : D.stops.keys()))].slice(0, 100).map(i => D.stops[i][0]);
-    hearing = id; show(); voiceSay('on');
+    hearing = id; show(); voiceSay('wait');
     try { l = await Native.hear(hint, (k, t) => { if (k === 'slow') micBad = true; if (ask === me && !me.typing) voiceSay(k, t); }); } catch (x) { err = x.message; }
     if (ask !== me) { if (!ask) { hearing = ''; show(); } return; }
     hearing = ''; show();
     if (me.typing) return;
-    if (err) { micBad = true; return voiceSay(err); }
+    if (err) { if (err === 'denied') micBad = true; return voiceSay(err); }
     micBad = false; ask = null; $('#alert').hidden = true; if (cur() !== page) return;
     const q = heard(l, me.among); if (id === 'q-top') { page.heard = q; render(); return scrollTo(0, 0); }
     const box = $('#' + id); box.value = q; results(box); if (id !== 'q-place') page.q = q; $(`#${id}-r`).scrollIntoView({ block: 'nearest' });

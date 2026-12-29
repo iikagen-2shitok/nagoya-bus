@@ -83,7 +83,7 @@ const Native = (() => {
   const touchApple = /iPad|iPhone/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const canHear = () => !!((isApp && P.SpeechRecognition) || (!isApp && (Rec || touchApple)));
   const canTry = () => isApp || !!Rec;
-  const hearsWell = () => isApp || !!(Rec && !touchApple); // iPhone・iPad の ブラウザは、本物で ためして 聞きとれなかった。はじめから キーボードの マイクで
+  const hearsWell = () => isApp || !!(Rec && !navigator.standalone); // iPhone の Safari で 本当に聞きとれた（マイクが ほかで使われていないとき）。ホーム画面に置いた形は まだ分からない
   const unhear = () => { if (endHear) endHear(); };
   async function hear(hints, tell = () => {}) {
     unhear(); hush(); const R = isApp ? P.SpeechRecognition : null;
@@ -110,9 +110,9 @@ const Native = (() => {
       const go = () => {
         if (over) return; const r = rec = new Rec(), t0 = Date.now(); let began = 0; tries++;
         r.lang = 'ja-JP'; r.interimResults = true; r.maxAlternatives = 5; from(60000);
-        clearTimeout(slow); slow = setTimeout(() => tell('slow'), 5000); // 5秒 返事がなければ、べつの入れ方も 見せる（聞くのは 続ける）
+        clearTimeout(slow); slow = setTimeout(() => tell('slow'), 9000); // 9秒たっても マイクが動きださなければ、べつの入れ方も 見せる（聞くのは 続ける。本物の iPhone では 動きだすまで 3.5秒 かかった）
         // 10秒 何も来なければ 止めて、のこりの文字を 少しだけ待つ（止めてから 文字をくれる iPhone がある）
-        r.onstart = r.onaudiostart = () => { if (began) return; began = Date.now(); clearTimeout(limit); limit = setTimeout(() => { try { r.stop(); } catch (e) {} from(1500); }, 10000); };
+        r.onstart = r.onaudiostart = () => { if (began) return; began = Date.now(); clearTimeout(slow); tell('on'); clearTimeout(limit); limit = setTimeout(() => { try { r.stop(); } catch (e) {} from(1500); }, 10000); };
         r.onresult = e => { const all = [...e.results], z = all[all.length - 1], join = all.length > 1 ? [all.map(x => x[0].transcript).join('')] : []; take([...join, ...[...z].map(x => x.transcript)]); if (z.isFinal && got.length) end(); };
         r.onerror = e => { if (/not-allowed|audio-capture/.test(e.error)) end('denied'); }; // ほかは onend で
         r.onend = () => { r.ended = true; if (over || r !== rec) return; if (!got.length && tries < 3 && Date.now() - (began || t0) < 2500) again = setTimeout(go, 300); else end(); }; // 始まってすぐ止まったときは、自分で やりなおす

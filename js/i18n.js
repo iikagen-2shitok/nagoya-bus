@@ -307,7 +307,11 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 バス停を さがす|Find a stop|정류장 찾기|查找车站|尋找站牌
 バス停の名前を 話してください。|Say the stop name.|정류장 이름을 말해 주세요.|请说出车站名称。|請說出站牌名稱。
 バス停の名前|Stop name|정류장 이름|车站名称|站牌名稱
-下の 白い らんを 押して、文字を 打つか、キーボードの マイクの しるしを 押して 話してください。|Tap the white box, then type, or tap the microphone on your keyboard and speak.|아래 흰 칸을 누르고 글자를 입력하거나 키보드의 마이크 표시를 누르고 말해 주세요.|点按下面的白色框，输入文字，或点按键盘上的麦克风说话。|點按下面的白色框，輸入文字，或點按鍵盤上的麥克風說話。
+白い らんに 文字を 打つか、「押して 話す」を 押してください。|Type in the white box, or tap "Tap and speak".|흰 칸에 글자를 입력하거나 "눌러서 말하기"를 누르세요.|请在白色框输入文字，或点按“点按说话”。|請在白色框輸入文字，或點按「點按說話」。
+白い らんに 文字を 打ってください。|Type in the white box.|흰 칸에 글자를 입력하세요.|请在白色框输入文字。|請在白色框輸入文字。
+すこし 待ってください|Please wait a moment|잠시 기다려 주세요|请稍等|請稍等
+マイクを 使う 準備を しています。「許可」と 出たら 押してください。|Getting the microphone ready. If asked, tap Allow.|마이크를 준비하고 있습니다. '허용'이 나오면 눌러 주세요.|正在准备麦克风。如果出现“允许”，请点按。|正在準備麥克風。如果出現「允許」，請點按。
+通話中や、ほかのアプリが マイクを 使っていると 聞きとれません。下の らんに 文字でも 入れられます。|It cannot hear you during a call or while another app uses the microphone. You can also type below.|통화 중이거나 다른 앱이 마이크를 쓰고 있으면 들을 수 없습니다. 아래 칸에 입력할 수도 있습니다.|通话中或其他应用正在使用麦克风时无法听取。也可以在下面输入文字。|通話中或其他應用程式正在使用麥克風時無法聽取。也可以在下面輸入文字。
 乗る場所と 降りる場所で 検索|Search by start and stop|타는 곳과 내리는 곳으로 검색|按上下车站搜索|依上下車站搜尋
 バスを さがす|Find a bus|버스 찾기|查找公交|尋找公車
 乗る場所|Get on at|타는 곳|上车站|上車站

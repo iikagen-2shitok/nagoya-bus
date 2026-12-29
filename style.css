@@ -117,3 +117,5 @@ h2.t{font-size:20px;margin:0}
 .stops li.here::after{border-color:var(--main);background:var(--main)}.stops .here .cell{background:#c9efdd}
 .slot.empty .open{background:none;padding:4px 2px}
 .ends2 button{font-size:clamp(15px,4.4vw,20px)}.ends2 button,.ends2 span{white-space:nowrap}.ends2 [data-a=top]{flex:1.9}
+#alert.voice button.go{color:#fff}#q-voice{white-space:nowrap;overflow:hidden}#q-voice::placeholder{white-space:nowrap}
+.slot.empty .split{flex-wrap:wrap;gap:0 12px}.slot.empty .split>span:first-child{white-space:nowrap}
