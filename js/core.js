@@ -143,6 +143,25 @@ const Core = (() => {
     return r.sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
   }
 
+  // 読みで さがす（声で入れて ちがう漢字に なったとき・少し聞きまちがえたとき）。ふつうに さがして 0件のときだけ使う
+  let yomi; const plain = c => c.normalize('NFD').replace(/[\u3099\u309a]/g, '').replace(/[ぁぃぅぇぉっゃゅょゎ]/g, x => 'あいうえおつやゆよわ'['ぁぃぅぇぉっゃゅょゎ'.indexOf(x)]);
+  const sub = (a, b) => a === b ? 0 : plain(a) === plain(b) ? .4 : (roma(a).slice(-1) === roma(b).slice(-1) || roma(a)[0] === roma(b)[0]) ? .8 : 1;
+  const NUM = { 0: ['ぜろ', 'れい'], 1: ['いち'], 2: ['に'], 3: ['さん'], 4: ['よん', 'し'], 5: ['ご'], 6: ['ろく'], 7: ['なな', 'しち'], 8: ['はち'], 9: ['きゅう', 'く'] };
+  function guess(q, among) {
+    if (!yomi) { const y = typeof YOMI !== 'undefined' ? YOMI : typeof require !== 'undefined' ? require('./yomi.js') : ''; yomi = {}; y.split('|').forEach(x => { const c = [...x][0]; yomi[c] = x.slice(c.length).split(','); }); }
+    keys || search('あ');
+    const t = [...hira(q).replace(/[、。,.!?！？ー]/g, '')].slice(0, 16).map(c => /[ぁ-ん]/.test(c) ? c : NUM[c] || yomi[c]).filter(Boolean); if (t.length < 2 && typeof t[0] !== 'object') return [];
+    const memo = {}, sb = (a, b) => memo[a + b] ?? (memo[a + b] = sub(a, b)), r = [];
+    D.stops.forEach((s, i) => {
+      if (among ? !among.has(i) : !at[i].length) return;
+      const y = keys[i][1].replace(/ー/g, ''), m = y.length, step = (row, c) => { const n = [row[0] + 1]; for (let j = 1; j <= m; j++) n[j] = Math.min(row[j] + 1, n[j - 1] + 1, row[j - 1] + sb(c, y[j - 1])); return n; };
+      let row = Array.from({ length: m + 1 }, (_, j) => j);
+      for (const x of t) { if (typeof x === 'string') { row = step(row, x); continue; } let best = row.map(v => v + 1.5); for (const w of x) { let z = row; for (const c of w) z = step(z, c); best = best.map((v, j) => Math.min(v, z[j])); } row = best; }
+      let cost = row[m], len = m; for (let j = 2; j < m; j++) { const v = row[j] + .35 * Math.min(m - j, 4); if (v < cost) { cost = v; len = j; } }
+      if (cost <= Math.max(.9, .24 * len)) r.push([cost, m, i]);
+    });
+    r.sort((a, b) => a[0] - b[0] || a[1] - b[1]); return r.filter(x => x[0] <= r[0][0] + .8).slice(0, 6).map(x => x[2]);
+  }
   // ---- 降りる合図 ----
   // ride: {pts:[[緯度,経度,時刻(ms)]...], dest: 降りるバス停の番号, at: 進んだ距離, len:[...]}
   function newRide(pts, dest) {
@@ -179,6 +198,6 @@ const Core = (() => {
   }
 
   const hhmm = t => { t = ((t % 1440) + 1440) % 1440; return Math.floor(t / 60) + ':' + pad(t % 60); };
-  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, newRide, rideStep, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
+  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, guess, newRide, rideStep, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

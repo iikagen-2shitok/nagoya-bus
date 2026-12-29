@@ -137,7 +137,7 @@ let hearing = '', ask = null, micBad = false; // micBad: この スマホでは 
 const micBtn = id => Native.canHear() ? btn('mic', icon('mic') + `<span>${J(hearing === id ? '{聞|き}いています' : '{音声|おんせい}で {入力|にゅうりょく}')}</span>`, 'ear mic' + (hearing === id ? ' on' : ''), `data-v="${id}" aria-live="polite"`) : '';
 const search = (id, label, val) => `<label for="${id}">${J(label)}</label><input type="search" id="${id}" value="${esc(val || '')}" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${P('れい：おおぞね、ozone')}">${id === 'q-place' ? '' : micBtn(id)}<div class="list" id="${id}-r"></div>`;
 // いつもの・近く・お気に入りの画面の いちばん上: 右上に「音声で入力」、聞こえたバス停は 題のすぐ下に出す
-const topBar = (t, v, img) => `<div class="topbar three">${btn('back', J('← もどる'), 'back')}${micBtn('q-top')}</div>${title(t, img)}${v.heard ? (l => `<section class="card heard"><h2>「${esc(v.heard)}」</h2>${l.length ? `<div class="list">${l.map(i => stopBtn(v.p === 'near' ? 'place' : 'addfav', i, v.p === 'near' ? '' : `<span class="sub">${J((v.p === 'marks' ? marks : favs).includes(i) ? '{入|はい}っています' : '＋ ふやす')}</span>`)).join('')}</div>` : none('{見|み}つかりません。もういちど {話|はな}してください。', 'b-surprise')}</section>`)(C.search(v.heard).slice(0, 5)) : ''}`;
+const topBar = (t, v, img) => `<div class="topbar three">${btn('back', J('← もどる'), 'back')}${micBtn('q-top')}</div>${title(t, img)}${v.heard ? (l => `<section class="card heard"><h2>「${esc(v.heard)}」</h2>${l.length ? `<div class="list">${l.map(i => stopBtn(v.p === 'near' ? 'place' : 'addfav', i, v.p === 'near' ? '' : `<span class="sub">${J((v.p === 'marks' ? marks : favs).includes(i) ? '{入|はい}っています' : '＋ ふやす')}</span>`)).join('')}</div>` : none('{見|み}つかりません。もういちど {話|はな}してください。', 'b-surprise')}</section>`)(find(v.heard).slice(0, 5)) : ''}`;
 // 一覧の横の 小さなマップ。交通局の「市バス接近情報」をひらく（近く・いつもの・お気に入りの3か所だけ）
 const nowUrl = i => CONFIG.nowBus + encodeURIComponent(D.stops[i][0].replace('簞', '箪')); // 瓢簞山だけ、交通局のページは「箪」
 const withMap = (i, b) => `<div class="wm">${b}<a class="map" href="${nowUrl(i)}" target="_blank" rel="noopener">${icon('map')}<span>${J('{今|いま}のバス')}</span></a></div>`;
@@ -318,7 +318,7 @@ const pages = {
   langs() { return back() + title('ことば', 'happy') + `<div class="list">${LANGS.map(([k, n, h]) => btn('setlang', `<span lang="${h}">${J2(n)}</span>`, k === lang ? 'on big' : 'big', `data-v="${k}" aria-pressed="${k === lang}"`)).join('')}</div>`; },
   about() {
     return back() + title('このアプリについて') + pic('c-driver') + `<section class="card"><h2 class="t">${J('{非公式|ひこうしき}アプリです')}</h2><p>${J('「なごやバスなび」は、{個人|こじん}が {作|つく}った アプリです。{名古屋市|なごやし}{交通局|こうつうきょく}とは {関係|かんけい}ありません。')}</p><p>${J('{作|つく}った{人|ひと}')}：${isJa() ? J2('イイ{加減|かげん}にしとK') : '<span lang="ja">イイ加減にしとK</span>'}</p></section>
-    <section class="card"><h2 class="t">${J('データの{出|で}どころ')}</h2><p>${J('{時刻表|じこくひょう}・バス{停|てい}：{名古屋市|なごやし}「{市|し}バスGTFS-JPデータ」（2026{年|ねん}3{月|がつ}28{日|にち}{改正|かいせい}）を {使|つか}いやすい{形|かたち}に {直|なお}しました。')}<br><a target="_blank" rel="noopener" href="https://data.bodik.jp/dataset/231002_7109030000_bus-gtfs-jp">${J('データのページ')}</a>　<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a></p><p>${J('お{店|みせ}')}：© Overture Maps Foundation<br><a target="_blank" rel="noopener" href="https://docs.overturemaps.org/attribution/">overturemaps.org</a></p><p>${J('{文字|もじ}')}：Zen Maru Gothic（SIL Open Font License 1.1）</p></section>
+    <section class="card"><h2 class="t">${J('データの{出|で}どころ')}</h2><p>${J('{時刻表|じこくひょう}・バス{停|てい}：{名古屋市|なごやし}「{市|し}バスGTFS-JPデータ」（2026{年|ねん}3{月|がつ}28{日|にち}{改正|かいせい}）を {使|つか}いやすい{形|かたち}に {直|なお}しました。')}<br><a target="_blank" rel="noopener" href="https://data.bodik.jp/dataset/231002_7109030000_bus-gtfs-jp">${J('データのページ')}</a>　<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a></p><p>${J('お{店|みせ}')}：© Overture Maps Foundation<br><a target="_blank" rel="noopener" href="https://docs.overturemaps.org/attribution/">overturemaps.org</a></p><p>${J('{文字|もじ}')}：Zen Maru Gothic（SIL Open Font License 1.1）</p><p>${J('{漢字|かんじ}の{読|よ}み')}：Unicode Han Database © Unicode, Inc.<br><a target="_blank" rel="noopener" href="https://www.unicode.org/license.txt">Unicode License v3</a></p></section>
     ${btn('privacy', J('プライバシーポリシー'))}${CONFIG.contactEmail ? `<section class="card"><h2 class="t">${J('お{問|と}い{合|あ}わせ')}</h2><p><a href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a></p></section>` : ''}`;
   },
   privacy() {
@@ -381,9 +381,9 @@ function results(e) {
   const v = cur(), box = $('#' + e.id + '-r'); if (!box) return; e.seen = e.value; v.q = /place|voice/.test(e.id) ? v.q : e.value;
   if (!e.value.trim()) { box.innerHTML = ''; return; }
   const byVoice = e.id === 'q-voice', among = byVoice ? ask && ask.among : e.id === 'q-dest' ? C.reachable(v.id) : null;
-  const l = C.search(byVoice ? heard([e.value.trim()], among) : e.value.trim(), among).slice(0, byVoice ? 5 : 12);
+  const q = heard([e.value.trim()], among), sure = C.search(e.value.trim(), among), l = (!byVoice && sure.length ? sure : find(q, among)).slice(0, byVoice ? 5 : 12), maybe = l.length && !sure.length && !C.search(q, among).length;
   const act = { 'q-dest': 'dest', 'q-fav': 'addfav', 'q-place': 'place', 'q-from': 'from', 'q-voice': ask && ask.id === 'q-from' ? 'from' : among ? 'dest' : v.p === 'near' ? 'place' : 'addfav' }[e.id];
-  box.innerHTML = l.length ? l.map(i => stopBtn(act, i)).join('') : none(among ? 'ここから {乗|の}りかえなしで {行|い}ける バス{停|てい}は {見|み}つかりません。' : '{見|み}つかりません。ひらがなで ためしてください。', 'surprise');
+  box.innerHTML = l.length ? (maybe ? `<p class="sub" style="margin:0">${J('もしかして')}</p>` : '') + l.map(i => stopBtn(act, i)).join('') : none(among ? 'ここから {乗|の}りかえなしで {行|い}ける バス{停|てい}は {見|み}つかりません。' : '{見|み}つかりません。ひらがなで ためしてください。', 'surprise');
 }
 async function locate() {
   locating = true; locFail = false;
@@ -402,11 +402,14 @@ async function loadPrices() {
   if (cur().p === 'tips') render();
 }
 // 「えーと、栄のバス停まで お願いします」のような言い方からも、バス停の名前を取り出す
+// ふつうに さがして なければ、読みで さがす
+const find = (q, among) => { const l = C.search(q, among); return l.length ? l : C.guess(q, among); };
 function heard(l, among) {
   const cut = t => t.replace(/[。、．，！？!?\s]/g, '').replace(/^(えーっと|えーと|えっと|あのー?|じゃあ)+/, '').replace(/(を?お願いします|おねがいします|です|だがね|でお?降ります|でお?降りたい(です)?|に?へ?行きたい(です)?|に行きます)$/, '').replace(/(まで|から|行き|に|へ|で)$/, '').replace(/の?(バス停留所|停留所|バス停|バスてい)$/, '');
   // 「大曽根駅」と言っても、バス停の名前が「大曽根」なら そちらでさがす（「大曽根駅西」も いっしょに出る）
   for (const t of l) { const q = cut(t), n = q.replace(/駅$/, ''); if (n !== q && byName(q) < 0 && byName(n) >= 0 && C.search(n, among).length) return n; }
   for (const f of [t => t.trim(), cut, t => cut(t).replace(/駅(前)?$/, '')]) for (const t of l) { const q = f(t); if (q && C.search(q, among).length) return q; }
+  for (const t of l) { const q = cut(t); if (q && C.guess(q, among).length) return q; }
   return cut(l[0]) || l[0];
 }
 function voicePanel(id) {

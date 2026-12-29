@@ -317,6 +317,8 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 乗る時間|Get on|타는 시각|上车时间|上車時間
 降りる時間|Get off|내리는 시각|下车时间|下車時間
 降りる場所を えらびなおす|Change where to get off|내리는 곳 다시 선택|重新选择下车站|重新選擇下車站
+もしかして|Did you mean|혹시|您是不是要找|您是不是要找
+漢字の読み|Kanji readings|한자 읽기|汉字读音|漢字讀音
 トップに もどる|Top page|처음 화면으로|返回首页|返回首頁
 もういちど 話す|Speak again|다시 말하기|再说一次|再說一次
 ことば|Language|언어|语言|語言`;
