@@ -17,15 +17,33 @@ const Native = (() => {
     if (!isApp || !P.LocalNotifications) return true;
     const r = await P.LocalNotifications.requestPermissions(); return r.display === 'granted';
   }
+  // 同じ番号の 予約と取り消しは、押した順に1つずつ行う（予約の途中で「やめる」を押しても、あとから予約が のこらないように）
+  // 3秒たっても返事がなければ 先へ進み、おくれて終わったときは いちばん新しい操作を もう一度する
+  const line = {}, last = {}, gen = {};
+  function inLine(id, run) {
+    last[id] = run;
+    return line[id] = (line[id] || Promise.resolve()).then(() => {
+      let over = false; const work = run(); work.then(() => { if (over && last[id] !== run) inLine(id, last[id]); });
+      return Promise.race([work, new Promise(ok => setTimeout(() => { over = true; ok(false); }, 3000))]);
+    });
+  }
   // 決まった時刻に知らせる。スマホに予約できなかったら false（アプリを開いている間だけは、かわりに ここで鳴らす）
   async function notifyAt(id, time, title, body) {
-    clearTimeout(timers[id]);
-    const wait = Math.max(0, time - Date.now());
-    if (isApp && P.LocalNotifications) try { await P.LocalNotifications.schedule({ notifications: [{ id, title, body, sound: 'default', channelId: 'bus', schedule: { at: new Date(Date.now() + Math.max(wait, 500)), allowWhileIdle: true } }] }); return true; } catch (e) {}
-    clearTimeout(timers[id]); if (wait < 2 ** 31) timers[id] = setTimeout(() => alertNow(title, body), wait);
-    return !isApp;
+    clearTimeout(timers[id]); const me = gen[id] = (gen[id] || 0) + 1;
+    const ring = () => { clearTimeout(timers[id]); const wait = Math.max(0, time - Date.now()); if (wait < 2 ** 31) timers[id] = setTimeout(() => alertNow(title, body), wait); };
+    if (!isApp || !P.LocalNotifications) { ring(); return !isApp; }
+    const ok = await inLine(id, async () => {
+      if (me !== gen[id]) return true; // もう やめたか、新しい予約に かわった
+      try { await P.LocalNotifications.schedule({ notifications: [{ id, title, body, sound: 'default', channelId: 'bus', schedule: { at: new Date(Math.max(time, Date.now() + 500)), allowWhileIdle: true } }] }); return true; } catch (e) { return false; }
+    });
+    if (me !== gen[id]) return true;
+    if (!ok) ring();
+    return ok;
   }
-  async function cancel(id) { clearTimeout(timers[id]); if (isApp && P.LocalNotifications) try { await P.LocalNotifications.cancel({ notifications: [{ id }] }); } catch (e) {} }
+  async function cancel(id) {
+    clearTimeout(timers[id]); gen[id] = (gen[id] || 0) + 1;
+    if (isApp && P.LocalNotifications) await inLine(id, async () => { try { await P.LocalNotifications.cancel({ notifications: [{ id }] }); } catch (e) {} });
+  }
 
   function here() {
     const opt = { enableHighAccuracy: true, timeout: 9000, maximumAge: 30000 };

@@ -513,7 +513,7 @@ const act = {
     ride = { key: alarmKey(d) + v.dest, stop: v.dest, r: C.newRide(c.map(x => [D.poles[x.pole][2], D.poles[x.pole][3], absTime(x.t)]), dest) };
     saveRide(); startRide(); render();
   },
-  unride: async () => { await stopRide(); render(); }, closealert: closeAlert
+  unride: () => { stopRide(); render(); }, closealert: closeAlert
 };
 const armAlarm = (a, more) => Native.notifyAt(a.id, a.time, P('まもなく バスが{来|き}ます'), `${a.stop}　${P('%1{発|はつ}').replace('%1', a.t)}${more ? '　' + more : ''}`).then(ok => { if (!!a.noBell === ok) { a.noBell = !ok; bar(); } return ok; });
 // 降りる合図: 位置で判断。位置が取れないときのために、時刻表の時刻でも予約しておく
@@ -593,7 +593,7 @@ function mixed() {
   await Native.init({ back: goBack, alert(t, body) {
     if (ride && t === ride.title) { ride.done = true; Native.untrack(); arrived(); }
     else if (ride && t === ride.soft) { ride.softDone = true; saveRide(); showAlert('そろそろ\n{降|お}ります', `${stopN(ride.stop)}<br><small>${J('{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせています。バスが おくれていると、まだ {先|さき}です。{外|そと}や バスの {放送|ほうそう}で たしかめてください。')}</small>`, '', 'c-point', true); }
-    else { const a = alarms.find(x => body.startsWith(x.stop)); showAlert('まもなく\nバスが{来|き}ます', a ? stopN(byName(a.stop)) + '　' + esc(a.t) : '', '', 'c-driver', true); }
+    else { const a = alarms.find(x => body.startsWith(x.stop)); if (a) showAlert('まもなく\nバスが{来|き}ます', stopN(byName(a.stop)) + '　' + esc(a.t), '', 'c-driver', true); }
   } });
   alarms = alarms.filter(a => a.time > Date.now()); alarms.forEach(a => armAlarm(a));
   const r = store.get('ride', null);
