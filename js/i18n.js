@@ -45,7 +45,7 @@ const TABLE = `
 いつものバス停|My stops|내 정류장|常用车站|常用站牌
 降りる場所を 決める|Choose where to get off|내릴 곳 정하기|选择下车站|選擇下車站
 乗り場|Platform|승강장|站台|月台
-れい：おおぞね、ozone|e.g. ozone|예: ozone, 오조네|例：ozone、大曽根|例：ozone、大曽根
+れい：おおぞね、きかん2|e.g. ozone, kikan2|예: ozone, kikan2, 오조네|例：ozone, kikan2、大曽根|例：ozone, kikan2、大曽根
 最初|Next|첫 번째|第一班|第一班
 次|2nd|두 번째|下一班|下一班
 その次|3rd|세 번째|再下一班|再下一班
@@ -305,7 +305,9 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 時刻表の 時間で 知らせています。外や バスの 放送で たしかめてください。|This alert follows the timetable. Please check outside or listen to the bus announcements.|시간표 시각에 맞춘 알림입니다. 밖이나 버스 안내 방송으로 확인해 주세요.|此提醒依据时刻表。请看窗外或听车内广播确认。|此提醒依據時刻表。請看窗外或聽車內廣播確認。
 最後に 直した日|Last updated|마지막 수정일|最后更新日期|最後更新日期
 バス停を さがす|Find a stop|정류장 찾기|查找车站|尋找站牌
-バス停の名前を 話してください。|Say the stop name.|정류장 이름을 말해 주세요.|请说出车站名称。|請說出站牌名稱。
+バス停の名前か、バスの番号を 話してください。|Say a stop name or a bus number.|정류장 이름이나 버스 번호를 말해 주세요.|请说出车站名称或公交编号。|請說出站牌名稱或公車編號。
+バスの番号で さがす|Find by bus number|버스 번호로 찾기|按公交编号查找|依公車編號尋找
+このバスを 見る|See this bus|이 버스 보기|查看此公交|查看此公車
 バス停の名前|Stop name|정류장 이름|车站名称|站牌名稱
 白い らんに 文字を 打つか、「押して 話す」を 押してください。|Type in the white box, or tap "Tap and speak".|흰 칸에 글자를 입력하거나 "눌러서 말하기"를 누르세요.|请在白色框输入文字，或点按“点按说话”。|請在白色框輸入文字，或點按「點按說話」。
 白い らんに 文字を 打ってください。|Type in the white box.|흰 칸에 글자를 입력하세요.|请在白色框输入文字。|請在白色框輸入文字。

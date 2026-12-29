@@ -147,10 +147,11 @@ const Core = (() => {
   let yomi; const plain = c => c.normalize('NFD').replace(/[\u3099\u309a]/g, '').replace(/[ぁぃぅぇぉっゃゅょゎ]/g, x => 'あいうえおつやゆよわ'['ぁぃぅぇぉっゃゅょゎ'.indexOf(x)]);
   const sub = (a, b) => a === b ? 0 : plain(a) === plain(b) ? .4 : (roma(a).slice(-1) === roma(b).slice(-1) || roma(a)[0] === roma(b)[0]) ? .8 : 1;
   const NUM = { 0: ['ぜろ', 'れい'], 1: ['いち'], 2: ['に'], 3: ['さん'], 4: ['よん', 'し'], 5: ['ご'], 6: ['ろく'], 7: ['なな', 'しち'], 8: ['はち'], 9: ['きゅう', 'く'] };
+  const readings = () => { if (!yomi) { const y = typeof YOMI !== 'undefined' ? YOMI : typeof require !== 'undefined' ? require('./yomi.js') : ''; yomi = {}; y.split('|').forEach(x => { const c = [...x][0]; yomi[c] = x.slice(c.length).split(','); }); } return yomi; };
   let last = {};
   function guess(q, among) { return last.q === q && last.among === among && last.D === D ? last.l : (last = { q, among, D, l: guess2(q, among) }).l; } // 同じ言葉を 何度も 計算しない
   function guess2(q, among) {
-    if (!yomi) { const y = typeof YOMI !== 'undefined' ? YOMI : typeof require !== 'undefined' ? require('./yomi.js') : ''; yomi = {}; y.split('|').forEach(x => { const c = [...x][0]; yomi[c] = x.slice(c.length).split(','); }); }
+    readings();
     keys || search('あ');
     const t = [...hira(q).replace(/[、。,.!?！？ー]/g, '')].slice(0, 16).map(c => /[ぁ-ん]/.test(c) ? c : NUM[c] || yomi[c]).filter(Boolean); if (t.length < 2 && typeof t[0] !== 'object') return [];
     const memo = {}, sb = (a, b) => memo[a + b] ?? (memo[a + b] = sub(a, b)), r = [];
@@ -164,6 +165,24 @@ const Core = (() => {
     });
     r.sort((a, b) => a[0] - b[0] || a[1] - b[1]); return r.filter(x => x[0] <= r[0][0] + .8).slice(0, 6).map(x => x[2]);
   }
+  // ---- バスの番号さがし（基幹2・きかん2・kikan2・期間2・基幹二号） ----
+  const numeral = s => s.replace(/([一二三四五六七八九])?十([一二三四五六七八九])?/g, (_, a, b) => ' 一二三四五六七八九'.indexOf(a || '一') * 10 + (b ? '一二三四五六七八九'.indexOf(b) + 1 : 0)).replace(/[一二三四五六七八九](?=\d*$)/g, c => '一二三四五六七八九'.indexOf(c) + 1);
+  const KN = [['いち', 1], ['に', 2], ['さん', 3], ['よん', 4], ['ご', 5], ['ろく', 6], ['なな', 7], ['はち', 8], ['きゅう', 9]], KANA = [...KN, ['じゅう', 10], ...KN.map(([k, n]) => ['じゅう' + k, 10 + n]), ['にじゅう', 20], ...KN.map(([k, n]) => ['にじゅう' + k, 20 + n])].sort((a, b) => b[0].length - a[0].length);
+  let rkeys; const tidy = s => numeral(hira(s).replace(/[-－ー‐.。、,]/g, '').replace(/^(名古屋)?(市)?ばす(の)?/, '').replace(/(です|お願いします|おねがいします)$/, '').replace(/(号線|号系統|号車|系統|番線|番|号)?(の)?(ばす)?$/, ''));
+  // 漢字まじりの言葉 q を、読み kana のとおりに 読めるか
+  const reads = (q, kana) => { const Y = readings(); let at0 = new Set([0]); for (const c of q) { const n = new Set(); for (const p of at0) for (const w of /[ぁ-ん0-9a-z]/.test(c) ? [c] : Y[c] || []) if (kana.startsWith(w, p)) n.add(p + w.length); at0 = n; if (!n.size) return false; } return at0.has(kana.length); };
+  function searchRoute(q0) {
+    rkeys = rkeys || D.routes.map(r => { const k = tidy(r[0]), y = tidy(r[1].map(x => x[1] || x[0]).join('')); return { k, y, r: squash(r[3]), a: y.replace(/\d+$/, ''), n: (y.match(/\d+$/) || [''])[0] }; });
+    const latin = /^[a-z0-9 .\-]+$/i.test(q0.normalize('NFKC')), q = latin ? squash(q0.normalize('NFKC')) : tidy(q0); if (!q || /^\d+$/.test(q) || q.length < 2) return [];
+    const ids = f => rkeys.flatMap((x, i) => f(x) ? [i] : []);
+    let l = ids(x => x.k === q || x.y === q || x.r === q); if (l.length) return l;
+    if (!latin) {
+      const forms = [q], kn = KANA.find(([w]) => q.endsWith(w) && q.length > w.length); if (kn) forms.push(q.slice(0, -kn[0].length) + kn[1]);
+      for (const f of forms) { const n = (f.match(/\d+$/) || [''])[0], a = f.slice(0, f.length - n.length); if (n && a) { l = ids(x => x.n === n && (x.a === a || reads(a, x.a))); if (l.length) return l; } }
+    }
+    return ids(x => x.k.startsWith(q) || x.y.startsWith(q) || x.r.startsWith(q)).slice(0, 12); // とちゅうまで（基幹 → 基幹1・基幹2）
+  }
+
   // ---- 降りる合図 ----
   // ride: {pts:[[緯度,経度,時刻(ms)]...], dest: 降りるバス停の番号, at: 進んだ距離, len:[...]}
   function newRide(pts, dest) {
@@ -200,6 +219,6 @@ const Core = (() => {
   }
 
   const hhmm = t => { t = ((t % 1440) + 1440) % 1440; return Math.floor(t / 60) + ':' + pad(t % 60); };
-  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, guess, newRide, rideStep, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
+  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, guess, searchRoute, newRide, rideStep, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

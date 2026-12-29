@@ -27,7 +27,7 @@ const store = { get(k, d) { try { const v = localStorage.getItem('nbn.' + k); re
   list(k, ok) { const v = this.get(k, []); return Array.isArray(v) ? v.filter(ok) : []; } };
 const isName = x => typeof x === 'string';
 let lang = store.get('lang', 'ja'); if (!LANGS.some(l => l[0] === lang)) lang = 'ja';
-let D, shops, stack = [{ p: location.search === '?koe' ? 'koe' : 'home' }], furi = !!store.get('furi', true), place = null, locating = false, locFail = false;
+let D, shops, stack = [{ p: 'home' }], furi = !!store.get('furi', true), place = null, locating = false, locFail = false;
 let favs = [], marks = [], alarms = store.list('alarms', a => a && a.id > 0 && a.time > 0 && a.end > 0 && isName(a.stop) && isName(a.t)), ride = null;
 // 今の時刻。スマホの時計が よその国の時間でも、日本の時刻にする
 const now = () => { const d = window.__now ? new Date(window.__now) : new Date(), z = d.getTimezoneOffset() + 540; return z ? new Date(d.getTime() + z * 60000) : d; };
@@ -133,12 +133,11 @@ function nextBus(d, stop) {
   const m = mins(d), c = poleCode(d.pole), f = floor(d.pole);
   return btn('stop', `<span class="nx"><span class="arr">${arrive(m)}</span>${c ? `<span class="at"><span class="pole"><small>${J('{乗|の}り{場|ば}')}</small>${esc(c)}</span>${f ? `<span class="floor">${J(f)}</span>` : ''}</span>` : ''}<span>${headN(d.head)}</span><span class="sub">${routeN(d.route)}　<span class="nw">${C.hhmm(d.t)}</span></span></span>`, '', `data-v="${stop}"`);
 }
-let koe4 = { text: '', log: [] }; const koeLog = []; ['focusin', 'focusout', 'input'].forEach(t => document.addEventListener(t, e => { if (/^k\d$/.test(e.target.id)) koeLog.push([e.target.id, t === 'input' ? `${(e.inputType || '?').replace('insert', '')}:${e.data || ''}` : { focusin: 'F', focusout: 'B' }[t]]); }));
 let hearing = '', ask = null, micBad = false; // micBad: この スマホでは 聞きとりが 動かなかった
 const micBtn = id => Native.canHear() ? btn('mic', icon('mic') + `<span>${J(hearing === id ? '{聞|き}いています' : '{音声|おんせい}で {入力|にゅうりょく}')}</span>`, 'ear mic' + (hearing === id ? ' on' : ''), `data-v="${id}" aria-live="polite"`) : '';
-const search = (id, label, val) => `<label for="${id}">${J(label)}</label><input type="text" enterkeyhint="search" id="${id}" value="${esc(val || '')}" autocomplete="off" placeholder="${P('れい：おおぞね、ozone')}">${id === 'q-place' ? '' : micBtn(id)}<div class="list" id="${id}-r"></div>`;
+const search = (id, label, val) => `<label for="${id}">${J(label)}</label><input type="text" enterkeyhint="search" id="${id}" value="${esc(val || '')}" autocomplete="off" placeholder="${P('れい：おおぞね、きかん2')}">${id === 'q-place' ? '' : micBtn(id)}<div class="list" id="${id}-r"></div>`;
 // いつもの・近く・お気に入りの画面の いちばん上: 右上に「音声で入力」、聞こえたバス停は 題のすぐ下に出す
-const topBar = (t, v, img) => `<div class="topbar three">${btn('back', J('← もどる'), 'back')}${micBtn('q-top')}</div>${title(t, img)}${v.heard ? (l => `<section class="card heard"><h2>「${esc(v.heard)}」</h2>${l.length ? `<div class="list">${l.map(i => stopBtn(v.p === 'near' ? 'place' : 'addfav', i, v.p === 'near' ? '' : `<span class="sub">${J((v.p === 'marks' ? marks : favs).includes(i) ? '{入|はい}っています' : '＋ ふやす')}</span>`)).join('')}</div>` : none('{見|み}つかりません。もういちど {話|はな}してください。', 'b-surprise')}</section>`)(find(v.heard).slice(0, 5)) : ''}`;
+const topBar = (t, v, img) => `<div class="topbar three">${btn('back', J('← もどる'), 'back')}${micBtn('q-top')}</div>${title(t, img)}${v.heard ? ((l, rs) => `<section class="card heard"><h2>「${esc(v.heard)}」</h2>${l.length || rs.length ? `<div class="list">${rs.map(routeBtn).join('')}${l.map(i => stopBtn(v.p === 'near' ? 'place' : 'addfav', i, v.p === 'near' ? '' : `<span class="sub">${J((v.p === 'marks' ? marks : favs).includes(i) ? '{入|はい}っています' : '＋ ふやす')}</span>`)).join('')}</div>` : none('{見|み}つかりません。もういちど {話|はな}してください。', 'b-surprise')}</section>`)(...(() => { const rs = findRoute(v.heard, C.search(v.heard).length).slice(0, 5); return [(rs.length ? C.search(v.heard) : find(v.heard)).slice(0, 5), rs]; })()) : ''}`;
 // 一覧の横の 小さなマップ。交通局の「市バス接近情報」をひらく（近く・いつもの・お気に入りの3か所だけ）
 const nowUrl = i => CONFIG.nowBus + encodeURIComponent(D.stops[i][0].replace('簞', '箪')); // 瓢簞山だけ、交通局のページは「箪」
 const withMap = (i, b) => `<div class="wm">${b}<a class="map" href="${nowUrl(i)}" target="_blank" rel="noopener">${icon('map')}<span>${J('{今|いま}のバス')}</span></a></div>`;
@@ -254,7 +253,7 @@ const pages = {
   paper(v) { return back() + `<h1 tabindex="-1">${stopN(v.id)}</h1>${v.end ? `<p class="none">${J('ここは {終点|しゅうてん}です。ここから {出|で}るバスの {時刻表|じこくひょう}を {見|み}られます。')}</p>` : ''}<p>${J('{見|み}たい{便|びん}を えらんでください。')}</p><div class="list">${lineBtns(v.id)}</div><h2>${J('ぜんぶ まとめて')}</h2><div class="row">${btn('print', J('{印刷|いんさつ}する'), 'go', `data-v="${v.id}"`)}${Native.canSave ? btn('save', J('{印刷用|いんさつよう}ファイルを {保存|ほぞん}'), '', `data-v="${v.id}"`) : ''}</div>`; },
   time(v) { const l = findLine(v.id, v.key); return back() + `<h1 tabindex="-1">${stopN(v.id)}</h1><h2 style="margin-top:0">${headN(l.head)}</h2>${poleMark(l.pole)}<span class="no">${routeN(l.route)}</span></div>${table(l)}<div class="row">${btn('print', J('{印刷|いんさつ}する'), 'go', `data-v="${v.id}" data-k="${l.key}"`)}${btn('stop', J('このバス{停|てい}の {次|つぎ}のバス'), '', `data-v="${v.id}"`)}</div>${C.lines(v.id).length > 1 ? `<h2>${J('このバス{停|てい}の ほかの{時刻表|じこくひょう}')}</h2><div class="list">${lineBtns(v.id, v.key)}</div>` : ''}`; },
   // すべての便名 → 種類・地いき → 便名と始発・終点
-  routes() { return back() + title('すべての{便名|びんめい}', 'driver') + `<div class="groups">${Object.keys(routeGroups()).map(k => btn('group', groupName(k), 'big', `data-v="${esc(k)}"`)).join('')}</div>`; },
+  routes(v) { return back() + title('すべての{便名|びんめい}', 'driver') + `<section class="card">${search('q-route', 'バスの{番号|ばんごう}で さがす', v.q)}</section><div class="groups">${Object.keys(routeGroups()).map(k => btn('group', groupName(k), 'big', `data-v="${esc(k)}"`)).join('')}</div>`; },
   group(v) { return back() + `<h1 tabindex="-1">${groupName(v.id)}</h1><div class="list">${routeGroups()[v.id].map(i => btn('route', `<span class="rt"><b>${routeN(i)}</b><span class="es">${C.routeEnds(i).map(e => ends(e.a, e.z)).join('')}</span></span>`, '', `data-v="${i}"`)).join('')}</div>`; },
   route(v) {
     const hs = C.routeWays(v.id); if (hs.length === 1) v.head = 0;
@@ -315,9 +314,6 @@ const pages = {
     ${Native.isSite ? `<p>${J('チップは、App Storeの アプリから できるように なります。この ページでは、お{金|かね}は かかりません。')}</p>` : l.length ? `<div class="list">${l.filter(t => CONFIG.tipButtons.includes(t[0])).map(t => btn('tip', `<b>${show(t)}</b>`, 'big', `data-v="${t[0]}"${dis}`)).join('')}
       ${v.own ? `<section class="card own"><h2>${J('{金額|きんがく}を {決|き}める')}</h2><div class="step">${btn('tipstep', '−', '', `data-v="${k - 1}" aria-label="${P('{減|へ}らす')}"${k ? '' : ' disabled'}`)}<output aria-live="polite">${show(l[k])}</output>${btn('tipstep', '＋', '', `data-v="${k + 1}" aria-label="${P('{増|ふ}やす')}"${k < l.length - 1 ? '' : ' disabled'}`)}</div>${btn('tip', J('この {金額|きんがく}で {応援|おうえん}'), 'go', `data-v="${l[k][0]}"${dis}`)}</section>` : btn('tipown', J('{金額|きんがく}を {決|き}める'), 'big')}</div><p class="sub">${J('1{回|かい}だけの {支払|しはら}いです。{毎月|まいつき} かかることは ありません。')}</p>`
       : none(tipFail ? 'いまは チップを {使|つか}えません。あとで もういちど ひらいてください。' : '{読|よ}みこんでいます', tipFail ? 'cry' : 'cap')}`;
-  },
-  koe() { // 声のテスト（?koe をつけて開いたときだけ）: どの らんなら 声が入るかを たしかめる。アプリの しくみは 何も つながない
-    return title('{声|こえ}の テスト') + `<p>${J('らん 1で、キーボードの マイクを {押|お}して 「さかえ」と {話|はな}してください。つぎに らん 4を {押|お}して、もういちど {話|はな}してください。{終|お}わったら、いちばん{下|した}の ボタンを {押|お}してください。')}</p>${[1, 2, 3].map(n => `<section class="card"><label for="k${n}">${J('らん')} ${n}</label>${n === 1 ? '<textarea id="k1" rows="1"></textarea>' : n === 2 ? '<input type="text" id="k2">' : '<input type="search" id="k3" autocomplete="off" autocorrect="off" spellcheck="false">'}</section>`).join('')}<section class="card"><p>${J('らん')} 4</p>${btn('koe4', icon('mic') + `<span>${J('ここを {押|お}して、すぐ 「さかえ」と {話|はな}す')}</span>`, 'ear')}<p id="k4" role="status"></p></section>${btn('koe', J('けっかを {見|み}る'), 'go')}<div id="koe-r" role="status"></div>`;
   },
   langs() { return back() + title('ことば', 'happy') + `<div class="list">${LANGS.map(([k, n, h]) => btn('setlang', `<span lang="${h}">${J2(n)}</span>`, k === lang ? 'on big' : 'big', `data-v="${k}" aria-pressed="${k === lang}"`)).join('')}</div>`; },
   about() {
@@ -381,13 +377,18 @@ function go(p, o = {}) { Native.unhear(); cur().y = scrollY; stack.push({ p, ...
 function goBack() { Native.hush(); Native.unhear(); if ($('#alert').hidden === false) return closeAlert(); if (stack.length > 1) stack.pop(); render(true); scrollTo(0, cur().y || 0); }
 function goTop() { Native.hush(); endVoice(); $('#alert').hidden = true; stack = [{ p: 'home' }]; render(true); scrollTo(0, 0); }
 const inPlace = f => { f(cur()); render(); };
+// 番号が合うバス。言葉に数字がなければ、バス停が見つからないときだけ（「栄」で 栄11 などが ならばないように）
+const findRoute = (q, stops) => { const l = C.searchRoute(q); return stops && !/[0-9０-９一二三四五六七八九十]/.test(q) ? [] : l; };
+const routeBtn = i => btn('route', `<span class="split"><span><span class="no">${routeN(i)}</span></span><span class="sub">${J('このバスを {見|み}る')}</span></span>`, '', `data-v="${i}"`);
 function results(e) {
   const v = cur(), box = $('#' + e.id + '-r'); if (!box) return; e.seen = e.value; v.q = /place|voice/.test(e.id) ? v.q : e.value;
   if (!e.value.trim()) { box.innerHTML = ''; return; }
   const byVoice = e.id === 'q-voice', among = byVoice ? ask && ask.among : e.id === 'q-dest' ? C.reachable(v.id) : null;
-  const q = heard([e.value.trim()], among), sure = C.search(e.value.trim(), among), l = (!byVoice && sure.length ? sure : find(q, among)).slice(0, byVoice ? 5 : 12), maybe = l.length && !sure.length && !C.search(q, among).length;
+  const only = e.id === 'q-route' || (byVoice && ask && ask.id === 'q-route'), rs = findRoute(e.value.trim(), !only && C.search(e.value.trim(), among).length);
+  if (only) { box.innerHTML = rs.length ? rs.map(routeBtn).join('') : none('{見|み}つかりません。ひらがなで ためしてください。', 'surprise'); return; }
+  const q = heard([e.value.trim()], among), sure = C.search(e.value.trim(), among), l = (rs.length ? C.search(q, among) : !byVoice && sure.length ? sure : find(q, among)).slice(0, byVoice ? 5 : 12), maybe = l.length && !sure.length && !C.search(q, among).length;
   const act = { 'q-dest': 'dest', 'q-fav': 'addfav', 'q-place': 'place', 'q-from': 'from', 'q-voice': ask && ask.id === 'q-from' ? 'from' : among ? 'dest' : v.p === 'near' ? 'place' : 'addfav' }[e.id];
-  box.innerHTML = l.length ? (maybe ? `<p class="sub" style="margin:0">${J('もしかして')}</p>` : '') + l.map(i => stopBtn(act, i)).join('') : none(among ? 'ここから {乗|の}りかえなしで {行|い}ける バス{停|てい}は {見|み}つかりません。' : '{見|み}つかりません。ひらがなで ためしてください。', 'surprise');
+  box.innerHTML = l.length || rs.length ? rs.slice(0, 6).map(routeBtn).join('') + (maybe ? `<p class="sub" style="margin:0">${J('もしかして')}</p>` : '') + l.map(i => stopBtn(act, i)).join('') : none(among ? 'ここから {乗|の}りかえなしで {行|い}ける バス{停|てい}は {見|み}つかりません。' : '{見|み}つかりません。ひらがなで ためしてください。', 'surprise');
 }
 async function locate() {
   locating = true; locFail = false;
@@ -413,16 +414,17 @@ function heard(l, among) {
   // 「大曽根駅」と言っても、バス停の名前が「大曽根」なら そちらでさがす（「大曽根駅西」も いっしょに出る）
   for (const t of l) { const q = cut(t), n = q.replace(/駅$/, ''); if (n !== q && byName(q) < 0 && byName(n) >= 0 && C.search(n, among).length) return n; }
   for (const f of [t => t.trim(), cut, t => cut(t).replace(/駅(前)?$/, '')]) for (const t of l) { const q = f(t); if (q && C.search(q, among).length) return q; }
+  for (const t of l) if (C.searchRoute(t).length) return t.trim();
   for (const t of l) { const q = cut(t); if (q && C.guess(q, among).length) return q; }
   return cut(l[0]) || l[0];
 }
 function voicePanel(id) {
   const a = $('#alert'); a.className = 'mini voice';
-  a.innerHTML = `<div class="box"><div id="v-say" role="status"></div><textarea id="q-voice" rows="1" aria-label="${P('バス{停|てい}の{名前|なまえ}')}" placeholder="${P('れい：おおぞね、ozone')}"></textarea><div class="list" id="q-voice-r"></div>${Native.canTry() ? btn('again', icon('mic') + `<span>${J('{押|お}して {話|はな}す')}</span>`, 'ear go', `data-v="${id}"`) : ''}${btn('closealert', J('← もどる'))}</div>`; a.hidden = false;
+  a.innerHTML = `<div class="box"><div id="v-say" role="status"></div><textarea id="q-voice" rows="1" aria-label="${P('バス{停|てい}の{名前|なまえ}')}" placeholder="${P('れい：おおぞね、きかん2')}"></textarea><div class="list" id="q-voice-r"></div>${Native.canTry() ? btn('again', icon('mic') + `<span>${J('{押|お}して {話|はな}す')}</span>`, 'ear go', `data-v="${id}"`) : ''}${btn('closealert', J('← もどる'))}</div>`; a.hidden = false;
 }
 function voiceSay(k, t) {
   const on = /^(on|text|wait)$/.test(k), a = $('#alert'), h = k === 'wait' ? 'すこし {待|ま}ってください' : on ? '{聞|き}いています' : k === 'denied' ? 'マイクが {使|つか}えません' : k === 'none' ? '{聞|き}きとれませんでした' : 'バス{停|てい}を さがす'; a.classList.toggle('on', on);
-  $('#v-say').innerHTML = `<h2 id="alert-t">${on ? icon('mic') : ''}<span>${J(h)}</span></h2><p>${k === 'text' ? `「${esc(t)}」` : J(k === 'wait' ? 'マイクを {使|つか}う {準備|じゅんび}を しています。「{許可|きょか}」と {出|で}たら {押|お}してください。' : on ? 'バス{停|てい}の{名前|なまえ}を {話|はな}してください。' : k !== 'key' ? '{通話中|つうわちゅう}や、ほかのアプリが マイクを {使|つか}っていると {聞|き}きとれません。{下|した}の らんに {文字|もじ}でも {入|い}れられます。' : Native.canTry() ? '{白|しろ}い らんに {文字|もじ}を {打|う}つか、「{押|お}して {話|はな}す」を {押|お}してください。' : '{白|しろ}い らんに {文字|もじ}を {打|う}ってください。')}</p>`;
+  $('#v-say').innerHTML = `<h2 id="alert-t">${on ? icon('mic') : ''}<span>${J(h)}</span></h2><p>${k === 'text' ? `「${esc(t)}」` : J(k === 'wait' ? 'マイクを {使|つか}う {準備|じゅんび}を しています。「{許可|きょか}」と {出|で}たら {押|お}してください。' : on ? 'バス{停|てい}の{名前|なまえ}か、バスの{番号|ばんごう}を {話|はな}してください。' : k !== 'key' ? '{通話中|つうわちゅう}や、ほかのアプリが マイクを {使|つか}っていると {聞|き}きとれません。{下|した}の らんに {文字|もじ}でも {入|い}れられます。' : Native.canTry() ? '{白|しろ}い らんに {文字|もじ}を {打|う}つか、「{押|お}して {話|はな}す」を {押|お}してください。' : '{白|しろ}い らんに {文字|もじ}を {打|う}ってください。')}</p>`;
 }
 const act = {
   // 声で入れる: 聞こえた文字から バス停をさがして、下に出す（えらぶのは 本人）
@@ -469,14 +471,6 @@ const act = {
   addfav(e) { const i = +e.v, p = cur().p; cur().heard = ''; const m = cur().m || p === 'marks', L = m ? marks : favs, full = !L.includes(i) && L.length >= (m ? MARKS : MAX), n = L.includes(i) ? (p === 'pickfav' && !e.keep ? L.filter(x => x !== i) : L) : L.length < (m ? MARKS : MAX) ? [...L, i] : L; if (m) marks = n; else favs = n; saveFav(); const q = $('#q-fav'); if (q) q.value = ''; cur().q = ''; document.activeElement.blur(); render(); scrollTo(0, 0); if (full) showAlert('いっぱいです', J(m ? '10こ {入|はい}っています。{変|か}えるときは、どれかを {外|はず}してください。' : '3つ {入|はい}っています。{変|か}えるときは、どれかを {外|はず}してください。')); },
   mark(e) { const i = +e.v; if (!marks.includes(i) && marks.length >= MARKS) return go('pickfav', { m: 1 }); marks = marks.includes(i) ? marks.filter(x => x !== i) : [...marks, i]; saveFav(); render(); },
   marks: () => go('marks'), pickmark: () => go('pickfav', { m: 1 }),
-  koe4() { // ブラウザの聞きとりを そのまま動かして、どこまで進んだかを 書く
-    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition, out = t => { $('#k4').textContent = t; }; koe4 = { text: '', log: [] }; if (!Rec) { koe4.log.push('なし'); return out('この ブラウザには ありません'); }
-    const r = new Rec(), t0 = Date.now(), me = koe4, put = x => { if (me.log.length < 25) me.log.push(x + ((Date.now() - t0) / 1000).toFixed(1)); }; r.lang = 'ja-JP'; r.interimResults = true;
-    ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'audioend', 'end'].forEach(n => r.addEventListener(n, () => { put(n); if (n === 'start') out('聞いています'); if (n === 'end' && !me.text) out('終わりました'); }));
-    r.onerror = e => put('error=' + e.error + ' '); r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(''); if (t) { me.text = t; out(t); } put('result'); };
-    out('はじめています'); try { r.start(); } catch (e) { put('throw=' + e.name + ' '); } setTimeout(() => { try { r.stop(); } catch (e) {} }, 9000);
-  },
-  koe() { $('#koe-r').innerHTML = `<section class="card">${[1, 2, 3].map(n => `<p>${J('らん')} ${n}：<b>${$('#k' + n).value ? '○ 「' + esc($('#k' + n).value) + '」' : '×'}</b>（${esc(koeLog.filter(x => x[0] === 'k' + n).map(x => x[1]).join(' ').slice(-90))}）</p>`).join('')}<p>${J('らん')} 4：<b>${koe4.text ? '○ 「' + esc(koe4.text) + '」' : '×'}</b>（${esc(koe4.log.join(' '))}）</p><p class="sub">${esc(navigator.userAgent)}${navigator.standalone ? ' standalone' : ''}</p></section>`; $('#koe-r').scrollIntoView({ block: 'nearest' }); },
   search: () => go('search'), from(e) { inPlace(v => { v.id = +e.v; v.q = ''; }); const c = app.querySelectorAll('.card')[1]; c.tabIndex = -1; c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'nearest' }); }, refrom: () => { inPlace(v => { v.id = null; v.q = ''; }); scrollTo(0, 0); },
   dest(e) { const n = D.stops[+e.v][0]; store.set('dests', [n, ...store.list('dests', x => isName(x) && x !== n)].slice(0, 12)); if (cur().p === 'search') { cur().q = ''; return go('stop', { id: cur().id, dest: +e.v }); } inPlace(v => { v.dest = +e.v; v.q = ''; if (e.s) { v.sel = e.s; v.line = e.s.split('@')[0]; } else v.line = v.sel = null; }); document.activeElement.blur(); const c = app.querySelector('.stops .end') || app.querySelector('.card'); if (c) { c.tabIndex = -1; c.focus({ preventScroll: true }); c.scrollIntoView({ block: e.s ? 'center' : 'start' }); } },
   redo: () => inPlace(v => { v.dest = v.line = v.sel = null; v.more = false; }), redoline: () => inPlace(v => v.line = v.sel = null), more: () => inPlace(v => v.more = true),
