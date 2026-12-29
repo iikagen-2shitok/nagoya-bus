@@ -17,12 +17,13 @@ const Native = (() => {
     if (!isApp || !P.LocalNotifications) return true;
     const r = await P.LocalNotifications.requestPermissions(); return r.display === 'granted';
   }
-  // 決まった時刻に知らせる
+  // 決まった時刻に知らせる。スマホに予約できなかったら false（アプリを開いている間だけは、かわりに ここで鳴らす）
   async function notifyAt(id, time, title, body) {
     clearTimeout(timers[id]);
     const wait = Math.max(0, time - Date.now());
-    if (isApp && P.LocalNotifications) await P.LocalNotifications.schedule({ notifications: [{ id, title, body, sound: 'default', channelId: 'bus', schedule: { at: new Date(Date.now() + Math.max(wait, 500)), allowWhileIdle: true } }] });
-    else if (wait < 2 ** 31) timers[id] = setTimeout(() => alertNow(title, body), wait);
+    if (isApp && P.LocalNotifications) try { await P.LocalNotifications.schedule({ notifications: [{ id, title, body, sound: 'default', channelId: 'bus', schedule: { at: new Date(Date.now() + Math.max(wait, 500)), allowWhileIdle: true } }] }); return true; } catch (e) {}
+    clearTimeout(timers[id]); if (wait < 2 ** 31) timers[id] = setTimeout(() => alertNow(title, body), wait);
+    return !isApp;
   }
   async function cancel(id) { clearTimeout(timers[id]); if (isApp && P.LocalNotifications) try { await P.LocalNotifications.cancel({ notifications: [{ id }] }); } catch (e) {} }
 
@@ -31,17 +32,23 @@ const Native = (() => {
     if (isApp && P.Geolocation) return P.Geolocation.getCurrentPosition(opt).then(p => [p.coords.latitude, p.coords.longitude]);
     return new Promise((ok, ng) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), ng, opt) : ng(new Error('no gps')));
   }
-  let watch;
+  let watch, turnW = 0; // turnW: はじめている途中で やめたとき、見はりを残さないための番号
   // 乗っている間の位置。アプリでは、画面をとじていても続く
   async function track(cb, title, message, lost = () => {}) {
-    await untrack();
+    await untrack(); const me = turnW; let ok = true;
     // 「使っている間だけ」の許可で足りる（合図は 画面を開いているときに始めるので）。「いつも」は もらわない
-    if (isApp && P.Geolocation) try { await P.Geolocation.requestPermissions({ permissions: ['location'] }); } catch (e) {}
-    if (isApp && P.BackgroundGeolocation) { watch = ['bg', await P.BackgroundGeolocation.addWatcher({ backgroundTitle: title, backgroundMessage: message, requestPermissions: false, stale: false, distanceFilter: 15 }, (l, e) => l ? cb(l.latitude, l.longitude, l.accuracy) : e && lost())]; }
+    if (isApp && P.Geolocation) try { const r = await P.Geolocation.requestPermissions({ permissions: ['location'] }); ok = !r || r.location !== 'denied'; } catch (e) { ok = false; }
+    if (me !== turnW) return;
+    if (!ok) lost(); // それでも下で始めてみる（あとから許可されることがある）
+    if (isApp && P.BackgroundGeolocation) {
+      let id; try { id = await P.BackgroundGeolocation.addWatcher({ backgroundTitle: title, backgroundMessage: message, requestPermissions: false, stale: false, distanceFilter: 15 }, (l, e) => l ? cb(l.latitude, l.longitude, l.accuracy) : e && lost()); } catch (e) { if (me === turnW) lost(); return; }
+      if (me !== turnW) { try { await P.BackgroundGeolocation.removeWatcher({ id }); } catch (e) {} return; }
+      watch = ['bg', id];
+    }
     else if (navigator.geolocation) watch = ['web', navigator.geolocation.watchPosition(p => cb(p.coords.latitude, p.coords.longitude, p.coords.accuracy), lost, { enableHighAccuracy: true, maximumAge: 5000 })];
     else lost();
   }
-  async function untrack() { const w = watch; watch = null; if (!w) return; if (w[0] === 'bg') await P.BackgroundGeolocation.removeWatcher({ id: w[1] }); else navigator.geolocation.clearWatch(w[1]); }
+  async function untrack() { turnW++; const w = watch; watch = null; if (!w) return; if (w[0] === 'bg') { try { await P.BackgroundGeolocation.removeWatcher({ id: w[1] }); } catch (e) {} } else navigator.geolocation.clearWatch(w[1]); }
   async function init(cb) {
     onAlert = cb.alert;
     if (!isApp) return;

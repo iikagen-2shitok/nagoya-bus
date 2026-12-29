@@ -501,7 +501,7 @@ const act = {
     Native.wake(); const d = pickDep(e.v), v = cur(); if (!d) return render();
     if (!await Native.askNotify()) return showAlert('お{知|し}らせが {使|つか}えません', 'スマホの{設定|せってい}で、このアプリの {通知|つうち}を オンにしてください。');
     const a = { id: Math.floor(Math.random() * 1e6) + 10, key: alarmKey(d), time: absTime(d.t - 5), end: absTime(d.t), stop: D.stops[v.id][0], t: C.hhmm(d.t) };
-    alarms.push(a); store.set('alarms', alarms); armAlarm(a, `${D.routes[d.route][0]}　${D.heads[d.head][0]}`); render();
+    alarms.push(a); store.set('alarms', alarms); armAlarm(a, `${D.routes[d.route][0]}　${D.heads[d.head][0]}`).then(ok => { if (!ok) showAlert('お{知|し}らせが {使|つか}えません', J('お{知|し}らせを {予約|よやく}できませんでした。{画面|がめん}を ひらいたままに してください。')); }); render();
   },
   unalarm(e) { Native.cancel(+e.v); alarms = alarms.filter(a => a.id !== +e.v); store.set('alarms', alarms); render(); },
   async ride(e) {
@@ -522,16 +522,16 @@ const maybe = () => { const s = D.stops[ride.stop], n = isJa() ? s[0] : `${s[0]}
 function plan(t) {
   if (ride.softDone) return;
   if (Native.isApp && ride.due && Date.now() > ride.due + 1000) { ride.softDone = true; return; } // もう鳴っている
-  ride.due = t; Native.notifyAt(RIDE, t, ...maybe());
+  ride.due = t; const me = ride; Native.notifyAt(RIDE, t, ...maybe()).then(ok => { if (ride === me && !!me.noBell === ok) { me.noBell = !ok; bar(); } });
 }
 const saveRide = () => store.set('ride', ride && { ...ride, stop: D.stops[ride.stop][0] });
 function startRide() {
-  ride.ok = Date.now(); // さいごに 場所が分かった時刻
+  ride.ok = Date.now(); ride.gps = false; // さいごに 場所が分かった時刻
   plan(C.planTime(ride.r) + (ride.late || 0)); let last = 0;
   Native.track((la, lo, acc) => {
     if (!ride || ride.done) return;
     const s = C.rideStep(ride.r, la, lo, Date.now(), acc);
-    if (s.fire || s.late !== null) ride.ok = Date.now();
+    if (s.fire || s.late !== null) { ride.ok = Date.now(); if (!ride.gps) { ride.gps = true; bar(); } }
     if (s.fire) { ride.done = true; Native.cancel(RIDE).then(() => Native.notifyAt(RIDE, Date.now(), ...say())); Native.untrack(); }
     else if (s.late !== null && Date.now() - last > 20000) { last = Date.now(); ride.late = s.late; plan(Math.max(Date.now() + 45000, C.planTime(ride.r) + s.late)); saveRide(); } // おくれに合わせて予約を直す
   }, P('{降|お}りる{合図|あいず}'), P('{降|お}りるバス{停|てい}が{近|ちか}づいたら{知|し}らせます'), () => { if (ride) { ride.ok = 0; bar(); } });
@@ -540,7 +540,7 @@ async function stopRide() { ride = null; store.set('ride', null); await Native.u
 function bar() {
   alarms = alarms.filter(a => a.end > Date.now());
   if (ride && !ride.done && Date.now() > ride.r.pts[ride.r.dest][2] + (ride.late || 0) + 12e5) stopRide(); // 着いて20分たったら、おわりにする
-  const h = ride ? `<div class="in"><span>${J('{降|お}りる{合図|あいず}')}：${stopN(ride.stop)}${Date.now() - ride.ok > 60000 ? `<br><small>${J('{場所|ばしょ}が {分|わ}からないので、{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせます。')}</small>` : ''}</span>${btn('unride', J('やめる'))}</div>` : alarms.length ? `<div class="in"><span>${esc(alarms[0].t)} ${J('の 5{分前|ふんまえ}に お{知|し}らせ')}</span>${btn('unalarm', J('やめる'), '', `data-v="${alarms[0].id}"`)}</div>` : '';
+  const h = ride ? `<div class="in"><span>${J('{降|お}りる{合図|あいず}')}：${stopN(ride.stop)}<br><small>${J(Date.now() - ride.ok > 60000 ? '{場所|ばしょ}が {分|わ}からないので、{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせます。' : ride.gps ? '{場所|ばしょ}を {見|み}ています' : '{場所|ばしょ}を {調|しら}べています')}</small>${ride.noBell ? `<br><small><b>${J('お{知|し}らせを {予約|よやく}できませんでした。{画面|がめん}を ひらいたままに してください。')}</b></small>` : ''}</span>${btn('unride', J('やめる'))}</div>` : alarms.length ? `<div class="in"><span>${esc(alarms[0].t)} ${J('の 5{分前|ふんまえ}に お{知|し}らせ')}</span>${btn('unalarm', J('やめる'), '', `data-v="${alarms[0].id}"`)}</div>` : '';
   Native.awake(!!(ride || alarms.length));
   if ($('#bar').innerHTML !== h) $('#bar').innerHTML = h;
 }

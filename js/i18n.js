@@ -325,6 +325,9 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 画面を つけたままに してください|Keep the screen on|화면을 켜 두세요|请保持屏幕常亮|請保持螢幕開啟
 よみこめませんでした。|Couldn't load.|불러오지 못했습니다.|加载失败。|載入失敗。
 もういちど ためす|Try again|다시 시도|再试一次|再試一次
+場所を 見ています|Tracking your location|위치를 확인하고 있습니다|正在跟踪位置|正在追蹤位置
+場所を 調べています|Finding your location|위치를 찾고 있습니다|正在查找位置|正在查詢位置
+お知らせを 予約できませんでした。画面を ひらいたままに してください。|The alert could not be scheduled. Please keep this screen open.|알림을 예약하지 못했습니다. 화면을 켜 두세요.|无法预约提醒。请保持屏幕打开。|無法預約提醒。請保持螢幕開啟。
 場所が 分からないので、時刻表の 時間で 知らせます。|Your location is unknown, so the alert will follow the timetable.|위치를 알 수 없어 시간표 시각에 맞춰 알려 드립니다.|无法获取位置，将按时刻表的时间提醒您。|無法取得位置，將依時刻表的時間提醒您。
 お店のデータを よみこめませんでした。|Couldn't load the shop data.|가게 정보를 불러오지 못했습니다.|店铺数据加载失败。|店家資料載入失敗。
 そろそろ降ります|Your stop may be near|곧 내릴 정류장일 수 있습니다|可能快到站了|可能快到站了
