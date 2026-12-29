@@ -45,6 +45,10 @@ function floor(p) {
   if (n === '栄') return c && c <= 7 ? '{地下|ちか}1{階|かい}' : c ? '{外|そと}の{道路|どうろ}' : '';
   return '';
 }
+// 時刻表の期限が切れたとき・春の変わり目に、時刻が出る画面の いちばん上に出す
+const oldText = () => { const d = now(), k = String(d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate()); return C.expired(d) ? 'この{時刻表|じこくひょう}は {古|ふる}くなっています。{時間|じかん}が ちがうことが あります。バス{停|てい}の {時刻表|じこくひょう}を {見|み}てください。' : k >= CONFIG.springFrom ? '{春|はる}は {時刻表|じこくひょう}が {変|か}わることが あります。バス{停|てい}の {時刻表|じこくひょう}も {見|み}てください。' : ''; };
+const oldNote = () => { const t = oldText(); return t ? `<p class="old">${J(t)}</p>` : ''; };
+const TIMED = ['near', 'favs', 'usual', 'marks', 'stop', 'time', 'paper', 'route', 'search'];
 const NOTE = () => `<p class="sub">${J('{時刻表|じこくひょう}の {時間|じかん}です。おくれることが あります。')}</p>`;
 const noBus = () => none('きょうは、このあとのバスはありません', 'sleep');
 const btn = (act, html, cls = '', extra = '') => `<button type="button" class="${cls}" data-a="${act}" ${extra}>${html.startsWith('<') && !html.startsWith('<ruby') ? html : `<span>${html}</span>`}</button>`;
@@ -175,7 +179,7 @@ const groupName = k => SOLO.includes(k) ? routeN(D.routes.findIndex(r => r[0] ==
 const pages = {
   home() {
     return `<header class="hero">${hero}<div class="topbar end">${langBtn()}</div><h1 tabindex="-1">${J('なごやバスなび')}<small>${J('{非公式|ひこうしき}アプリ')}</small></h1>${busCar()}</header>
-    ${C.expired(now()) ? `<p class="none">${J('この{時刻表|じこくひょう}は {古|ふる}くなっています。アプリを {新|あたら}しくしてください。')}</p>` : ''}
+    ${oldNote()}
     <nav class="menu">${btn('near', icon('near') + `<span>${J('{近|ちか}くの<br>バス{停|てい}')}</span>`)}${btn('marks', icon('fav') + `<span>${J('お{気|き}に{入|い}りの<br>バス{停|てい}')}</span>`)}${btn('shops', icon('shop') + `<span>${J('まわりの<br>お{店|みせ}')}</span>`)}${btn('tickets', icon('tick') + `<span>${J('おトクな<br>きっぷ')}</span>`)}
     ${btn('routes', icon('bus') + `<span>${J('すべての{便名|びんめい}')}</span>`, 'wide')}</nav>
     <div class="foot">${btn('terminals', J('{名古屋駅|なごやえき}・{栄|さかえ} バスターミナル').replace('バスターミナル', '<span class="nw">バスターミナル</span>'))}${isJa() ? btn('settings', J('{設定|せってい}')) : ''}${btn('about', J('このアプリについて'))}</div>`;
@@ -364,7 +368,7 @@ function render(focus, quiet) {
   const v = cur(); document.body.classList.toggle('nofuri', !furi); document.documentElement.lang = LANGS.find(l => l[0] === lang)[2];
   const f = document.activeElement, id = f && f.id, val = id && f.value, sel = id && f.selectionStart;
   const at = f && app.contains(f) && !id ? { h: f.tagName === 'H1', ...f.dataset } : null; // いま読んでいる所
-  const page = v.p === 'tips' ? pages.tips(v) : koala(pages[v.p](v)), html = page + (Native.isSite || NOCHEER.includes(v.p) ? '' : `<div class="cheer">${btn('tips', icon('heart') + `<span>${J('{作|つく}っている{人|ひと}を {応援|おうえん}')}</span>`, 'ear')}</div>`) + (v.p === 'home' ? '' : `<nav class="ends2">${btn('back', J('← もどる'))}${btn('top', icon('home') + `<span>${J('トップに もどる')}</span>`)}</nav>`) + (FOOT[v.p] && !page.includes('class="body') ? `<div class="foot">${koala(pic(FOOT[v.p]))}</div>` : '');
+  const page = (TIMED.includes(v.p) ? oldNote() : '') + (v.p === 'tips' ? pages.tips(v) : koala(pages[v.p](v))), html = page + (Native.isSite || NOCHEER.includes(v.p) ? '' : `<div class="cheer">${btn('tips', icon('heart') + `<span>${J('{作|つく}っている{人|ひと}を {応援|おうえん}')}</span>`, 'ear')}</div>`) + (v.p === 'home' ? '' : `<nav class="ends2">${btn('back', J('← もどる'))}${btn('top', icon('home') + `<span>${J('トップに もどる')}</span>`)}</nav>`) + (FOOT[v.p] && !page.includes('class="body') ? `<div class="foot">${koala(pic(FOOT[v.p]))}</div>` : '');
   if (quiet && html === lastHtml) return bar();
   app.innerHTML = lastHtml = html;
   if (focus) { const h = app.querySelector('h1'); h && h.focus({ preventScroll: true }); }
@@ -478,7 +482,7 @@ const act = {
   rhead: e => inPlace(v => { v.head = v.head === +e.v ? null : +e.v; v.way = 0; }), way: e => inPlace(v => v.way = +e.v), kind: e => inPlace(v => v.k = +e.v),
   lang: () => go('langs'), setlang(e) { lang = e.v; store.set('lang', lang); if (isJa()) { voice = lang === 'nagoya' ? 'nagoya' : 'std'; store.set('voice', voice); } Native.hush(); goBack(); if (ride && !ride.done) startRide(); },
   furi(e) { furi = !!e.v; store.set('furi', furi); render(); },
-  print(e) { $('#print').innerHTML = `<style>${pcss}</style>` + sheet(+e.v, e.k); Native.print(D.stops[+e.v][0] + ' 時刻表', `<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><style>${pcss}</style>${sheet(+e.v, e.k)}</html>`); }, save: e => save(+e.v),
+  print(e) { $('#print').innerHTML = `<style>${pcss}</style>` + oldNote() + sheet(+e.v, e.k); Native.print(D.stops[+e.v][0] + ' 時刻表', `<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><style>${pcss}</style>${oldNote()}${sheet(+e.v, e.k)}</html>`); }, save: e => save(+e.v),
   async alarm(e) {
     Native.wake(); const d = pickDep(e.v), v = cur(); if (!d) return render();
     if (!await Native.askNotify()) return showAlert('お{知|し}らせが {使|つか}えません', 'スマホの{設定|せってい}で、このアプリの {通知|つうち}を オンにしてください。');

@@ -63,7 +63,8 @@ const TABLE = `
 降りるバス停を 押すと、降りる合図が 使えます。|Tap your stop to use the get-off alert.|내릴 정류장을 누르면 하차 알림을 쓸 수 있습니다.|点一下要下车的车站，就能使用下车提醒。|點一下要下車的站，就能使用下車提醒。
 なごやバスなび|Nagoya Bus Navi|나고야 버스 내비|名古屋公交导航|名古屋公車導航
 非公式アプリ|Unofficial app|비공식 앱|非官方应用|非官方App
-この時刻表は 古くなっています。アプリを 新しくしてください。|This timetable is out of date. Please update the app.|시간표가 오래되었습니다. 앱을 업데이트해 주세요.|时刻表已过期，请更新应用。|時刻表已過期，請更新App。
+この時刻表は 古くなっています。時間が ちがうことが あります。バス停の 時刻表を 見てください。|This timetable is out of date. Times may be wrong. Please check the timetable at the stop.|이 시간표는 오래되었습니다. 시간이 다를 수 있습니다. 정류장의 시간표를 확인해 주세요.|此时刻表已过期，时间可能不正确。请查看车站的时刻表。|此時刻表已過期，時間可能不正確。請查看站牌的時刻表。
+春は 時刻表が 変わることが あります。バス停の 時刻表も 見てください。|Timetables may change in spring. Please also check the timetable at the stop.|봄에는 시간표가 바뀔 수 있습니다. 정류장의 시간표도 확인해 주세요.|春季时刻表可能会变更。也请查看车站的时刻表。|春季時刻表可能會變更。也請查看站牌的時刻表。
 近くの<br>バス停|Stops<br>near me|가까운<br>정류장|附近的<br>车站|附近的<br>站牌
 お気に入りの<br>時刻表|My<br>timetables|내<br>시간표|常用<br>时刻表|常用<br>時刻表
 まわりの<br>お店|Shops<br>nearby|주변<br>가게|附近的<br>商店|附近的<br>商店

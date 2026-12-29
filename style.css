@@ -125,3 +125,6 @@ h2.t{font-size:20px;margin:0}
 @keyframes spin3{0%{transform:none;opacity:1}96%{opacity:1}100%{transform:rotateY(1080deg);opacity:0}}
 @keyframes yatta{0%{opacity:0;transform:scale(1.08,.86)}8%{opacity:1}26%{transform:translateY(-26px) scale(.97,1.05)}46%{transform:scale(1.06,.93)}64%{transform:translateY(-12px)}82%{transform:scale(1.02,.98)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.yatta .body{animation:none!important}.yatta .body:first-child{opacity:0}}
+.old{margin:0 0 12px;padding:12px 16px;border-radius:16px;background:#fff;border:3px solid var(--hot);font-weight:700}
+/* 文字を200%に拡大したとき（はばが 300より せまくなる）も、横に はみ出さない */
+@media(max-width:300px){.topbar.three,.ends2,.with,.wm,.split,.way2,.onoff,.row,.slot{flex-wrap:wrap}.topbar .mic,.three .mic,.ends2 button,.ends2 [data-a=top],.map{flex:1 1 100%;width:100%}#app *{white-space:normal!important}.split>*,.slot .open,.slot.empty .split>span:first-child{min-width:0;max-width:100%}.card{padding-left:12px;padding-right:12px}button,a,p,h1,h2,h3{overflow-wrap:anywhere}}
