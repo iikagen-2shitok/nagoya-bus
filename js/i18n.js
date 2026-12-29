@@ -207,7 +207,8 @@ const TABLE = `
 広告|Advertising|광고|广告|廣告
 広告は ありません。人の動きを 調べる しくみも 入れていません。|There are no ads and no tracking.|광고가 없습니다. 사용자를 추적하는 기능도 없습니다.|没有广告，也没有任何跟踪功能。|沒有廣告，也沒有任何追蹤功能。
 地図アプリ|Maps app|지도 앱|地图应用|地圖App
-「地図アプリで ひらく」を 押すと、その場所が 地図アプリに 伝わります。|When you tap "Open in Maps", that place is passed to the maps app.|'지도 앱에서 열기'를 누르면 해당 장소가 지도 앱에 전달됩니다.|点选“在地图应用中打开”时，该地点会传给地图应用。|點選「在地圖App中開啟」時，該地點會傳給地圖App。
+地図|Map|지도|地图|地圖
+「地図」や「地図アプリで ひらく」を 押すと、その場所が 地図アプリに 伝わります。|When you tap "Map" or "Open in Maps", that place is passed to the maps app.|'지도'나 '지도 앱에서 열기'를 누르면 해당 장소가 지도 앱에 전달됩니다.|点选“地图”或“在地图应用中打开”时，该地点会传给地图应用。|點選「地圖」或「在地圖App中開啟」時，該地點會傳給地圖App。
 バス停の名前から|By stop name|정류장 이름으로|按站名|依站名
 時|Hour|시|时|時
 平日|Weekdays|평일|平日|平日
