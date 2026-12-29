@@ -85,7 +85,7 @@ button.on .tag2:not(.z){background:#fff;color:var(--main)}
 .stops .t{font-variant-numeric:tabular-nums;font-size:21px;flex:none}
 .stops .end button,.stops .here .cell{background:var(--hotbg)}
 .tag{display:inline-block;background:var(--hot);color:#fff;border-radius:9px;padding:0 10px;font-size:16px;font-weight:700}
-input[type=search]{width:100%;min-height:64px;border:3px solid var(--main);border-radius:18px;padding:8px 16px;background:#fff;font-size:21px;font-weight:700;-webkit-appearance:none;appearance:none}
+input[type=search],input[type=text],textarea{resize:none;font-family:inherit;color:inherit;display:block;line-height:1.5;width:100%;min-height:64px;border:3px solid var(--main);border-radius:18px;padding:8px 16px;background:#fff;font-size:21px;font-weight:700;-webkit-appearance:none;appearance:none}
 input::placeholder{color:#55766b;font-weight:500}label{font-weight:700;font-size:21px}
 rt{white-space:nowrap}.acts button{text-align:center}@media(min-width:680px){.acts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* 時刻表 */
@@ -115,3 +115,4 @@ h2.t{font-size:20px;margin:0}
 .geton,.card.geton{background:#c9efdd;border:3px solid var(--main)}.getoff,.card.getoff{background:#ffe6d2;border:3px solid var(--hot)}.way2 p{border-radius:18px;padding:10px 14px}.geton h2.t{color:var(--main)}.getoff h2.t{color:#8f3500}.getoff .quick button,.getoff input{border-color:var(--hot)}
 .onoff>.on1,.onoff>.off{border-radius:12px;padding:2px 10px}.onoff>.on1{background:#c9efdd;color:#07432f}.onoff>.off{background:#ffe6d2;color:#8f3500}.onoff .on1 .sub,.onoff .off .sub{color:inherit;font-weight:700}
 .stops li.here::after{border-color:var(--main);background:var(--main)}.stops .here .cell{background:#c9efdd}
+.slot.empty .open{background:none;padding:4px 2px}

@@ -137,5 +137,5 @@ const Native = (() => {
   }
   const apple = /iPad|iPhone|Mac/.test(navigator.userAgent);
   const mapUrl = (lat, lon, name) => apple ? `https://maps.apple.com/?ll=${lat},${lon}&q=${encodeURIComponent(name)}` : `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
-  return { isApp, isSite, awake, canSave, print, wake, init, askNotify, notifyAt, cancel, here, track, untrack, mapUrl, alertNow, canSpeak, hasVoice, speak, hush, canHear, hearsWell, hear, unhear, tipPrices, tip };
+  return { isApp, isSite, awake, canSave, print, wake, init, askNotify, notifyAt, cancel, here, track, untrack, mapUrl, alertNow, canSpeak, hasVoice, speak, hush, canHear, touchApple, hearsWell, hear, unhear, tipPrices, tip };
 })();

@@ -147,7 +147,9 @@ const Core = (() => {
   let yomi; const plain = c => c.normalize('NFD').replace(/[\u3099\u309a]/g, '').replace(/[ぁぃぅぇぉっゃゅょゎ]/g, x => 'あいうえおつやゆよわ'['ぁぃぅぇぉっゃゅょゎ'.indexOf(x)]);
   const sub = (a, b) => a === b ? 0 : plain(a) === plain(b) ? .4 : (roma(a).slice(-1) === roma(b).slice(-1) || roma(a)[0] === roma(b)[0]) ? .8 : 1;
   const NUM = { 0: ['ぜろ', 'れい'], 1: ['いち'], 2: ['に'], 3: ['さん'], 4: ['よん', 'し'], 5: ['ご'], 6: ['ろく'], 7: ['なな', 'しち'], 8: ['はち'], 9: ['きゅう', 'く'] };
-  function guess(q, among) {
+  let last = {};
+  function guess(q, among) { return last.q === q && last.among === among && last.D === D ? last.l : (last = { q, among, D, l: guess2(q, among) }).l; } // 同じ言葉を 何度も 計算しない
+  function guess2(q, among) {
     if (!yomi) { const y = typeof YOMI !== 'undefined' ? YOMI : typeof require !== 'undefined' ? require('./yomi.js') : ''; yomi = {}; y.split('|').forEach(x => { const c = [...x][0]; yomi[c] = x.slice(c.length).split(','); }); }
     keys || search('あ');
     const t = [...hira(q).replace(/[、。,.!?！？ー]/g, '')].slice(0, 16).map(c => /[ぁ-ん]/.test(c) ? c : NUM[c] || yomi[c]).filter(Boolean); if (t.length < 2 && typeof t[0] !== 'object') return [];
