@@ -68,6 +68,18 @@ ic.mic = '<rect x="17" y="4" width="14" height="25" rx="7" fill="currentColor"/>
 ic.ear = '<path d="M6 18h9l12-10v32L15 30H6z" fill="currentColor"/><path d="M33 16q7 8 0 16M38 10q12 14 0 28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>';
 ic.map = '<path d="M4 11l13-5 14 5 13-5v31l-13 5-14-5-13 5z" fill="#7cc9ad"/><path d="M17 6v31M31 11v31" stroke="#fff" stroke-width="3"/><path d="M24 11c-5 0-9 4-9 9 0 7 9 14 9 14s9-7 9-14c0-5-4-9-9-9z" fill="#b84300"/><circle cx="24" cy="20" r="3.500" fill="#fff"/>';
 ic.search = '<circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="5"/><path d="M30 30l13 13" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>';
+// トップの左上の 天気。じゃまに ならないように、小さく 1行だけ。分からないときは 何も出さない
+const UMB = '<path d="M2 12a10 10 0 0 1 20 0z" fill="#0b6b52"/><path d="M12 12v7a2.2 2.2 0 0 1-4.4 0" fill="none" stroke="#0b6b52" stroke-width="2" stroke-linecap="round"/>', FLAKE = '<path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17" stroke="#1f6f8f" stroke-width="2.4" stroke-linecap="round"/>';
+const SKY = {
+  sun: ['{晴|は}れ', '<circle cx="12" cy="12" r="5" fill="#e68a00"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19" stroke="#e68a00" stroke-width="2" stroke-linecap="round"/>'],
+  cloud: ['{曇|くも}り', '<path d="M7 19a5 5 0 0 1-.6-9.96A6.5 6.5 0 0 1 18.7 10.6 4.3 4.3 0 0 1 18 19z" fill="#54706a"/>'],
+  rain: ['{雨|あめ}', UMB], heavy: ['{大雨|おおあめ}', UMB], snow: ['{雪|ゆき}', FLAKE], rainLater: ['このあと {雨|あめ}かも', UMB], snowLater: ['このあと {雪|ゆき}かも', FLAKE]
+};
+function sky() {
+  Weather.load(() => { const e = $('#wx'); if (e) e.outerHTML = sky(); });
+  const k = SKY[Weather.now()], bare = s => tr(s).replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1');
+  return k ? `<div id="wx" class="wx" role="img" aria-label="${esc(bare('{今日|きょう}の {天気|てんき}{予報|よほう}') + ' ' + bare(k[0]))}"><svg viewBox="0 0 24 24" aria-hidden="true">${k[1]}</svg><span>${J(k[0])}</span></div>` : '<div id="wx" hidden></div>';
+}
 const icon = k => `<svg viewBox="0 0 48 48" aria-hidden="true">${ic[k]}</svg>`;
 const hero = `<svg viewBox="0 0 900 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true" class="sky"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7e3cc"/><stop offset="1" stop-color="#e6f8ef"/></linearGradient></defs><rect width="900" height="300" fill="url(#sky)"/><path d="M0 206q120-70 260-28t270-24 370 32v114H0z" fill="#8fd4b9"/><path d="M0 232q200-44 420-12t480-14v94H0z" fill="#5fb898"/>
 <g fill="#fff"><path d="M92 168h54v44H92zM164 146h40v66h-40zM700 158h46v54h-46zM760 176h62v36h-62z" opacity=".75"/></g><path d="M0 250h900v50H0z" fill="#41665b"/><path d="M0 274h900" stroke="#eaf9f2" stroke-width="5" stroke-dasharray="44 34"/></svg>`;
@@ -200,7 +212,7 @@ const groupName = k => SOLO.includes(k) ? routeN(D.routes.findIndex(r => r[0] ==
 // ---- 画面 ----
 const pages = {
   home() {
-    return `<header class="hero">${hero}<div class="topbar end">${langBtn()}</div><h1 tabindex="-1">${J('なごやバスなび')}<small>${J('{非公式|ひこうしき}アプリ')}</small></h1>${busCar()}</header>
+    return `<header class="hero">${hero}<div class="topbar end">${sky()}${langBtn()}</div><h1 tabindex="-1">${J('なごやバスなび')}<small>${J('{非公式|ひこうしき}アプリ')}</small></h1>${busCar()}</header>
     ${oldNote()}
     <nav class="menu">${btn('near', icon('near') + `<span>${J('{近|ちか}くの<br>バス{停|てい}')}</span>`)}${btn('marks', icon('fav') + `<span>${J('お{気|き}に{入|い}りの<br>バス{停|てい}')}</span>`)}${btn('shops', icon('shop') + `<span>${J('まわりの<br>お{店|みせ}')}</span>`)}${btn('tickets', icon('tick') + `<span>${J('おトクな<br>きっぷ')}</span>`)}
     ${btn('routes', icon('bus') + `<span>${J('すべての{便名|びんめい}')}</span>`, 'wide')}</nav>
@@ -356,7 +368,7 @@ const pages = {
   langs() { return back() + title('ことば', 'happy') + `<div class="list">${LANGS.map(([k, n, h]) => btn('setlang', `<span lang="${h}">${J2(n)}</span>`, k === lang ? 'on big' : 'big', `data-v="${k}" aria-pressed="${k === lang}"`)).join('')}</div>`; },
   about() {
     return back() + title('このアプリについて') + pic('c-driver') + `<section class="card"><h2 class="t">${J('{非公式|ひこうしき}アプリです')}</h2><p>${J('「なごやバスなび」は、{個人|こじん}が {作|つく}った アプリです。{名古屋市|なごやし}{交通局|こうつうきょく}とは {関係|かんけい}ありません。')}</p><p>${J('{作|つく}った{人|ひと}')}：${isJa() ? J2('イイ{加減|かげん}にしとK') : '<span lang="ja">イイ加減にしとK</span>'}</p></section>
-    <section class="card"><h2 class="t">${J('データの{出|で}どころ')}</h2><p>${J('{時刻表|じこくひょう}・バス{停|てい}：{名古屋市|なごやし}「{市|し}バスGTFS-JPデータ」（2026{年|ねん}3{月|がつ}28{日|にち}{改正|かいせい}）を {使|つか}いやすい{形|かたち}に {直|なお}しました。')}<br><a target="_blank" rel="noopener" href="https://data.bodik.jp/dataset/231002_7109030000_bus-gtfs-jp">${J('データのページ')}</a>　<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a></p><p>${J('お{店|みせ}')}：© Overture Maps Foundation<br><a target="_blank" rel="noopener" href="https://docs.overturemaps.org/attribution/">overturemaps.org</a></p><p>${J('{文字|もじ}')}：Zen Maru Gothic（SIL Open Font License 1.1）</p><p>${J('{漢字|かんじ}の{読|よ}み')}：Unicode Han Database © Unicode, Inc.<br><a target="_blank" rel="noopener" href="https://www.unicode.org/license.txt">Unicode License v3</a></p></section>
+    <section class="card"><h2 class="t">${J('データの{出|で}どころ')}</h2><p>${J('{時刻表|じこくひょう}・バス{停|てい}：{名古屋市|なごやし}「{市|し}バスGTFS-JPデータ」（2026{年|ねん}3{月|がつ}28{日|にち}{改正|かいせい}）を {使|つか}いやすい{形|かたち}に {直|なお}しました。')}<br><a target="_blank" rel="noopener" href="https://data.bodik.jp/dataset/231002_7109030000_bus-gtfs-jp">${J('データのページ')}</a>　<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a></p><p>${J('お{店|みせ}')}：© Overture Maps Foundation<br><a target="_blank" rel="noopener" href="https://docs.overturemaps.org/attribution/">overturemaps.org</a></p><p>${J('{天気|てんき}：{気象庁|きしょうちょう}の {予報|よほう}を {短|みじか}く {直|なお}しました。')}<br><a target="_blank" rel="noopener" href="https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=230000">${J('{気象庁|きしょうちょう}の {天気|てんき}{予報|よほう}')}</a></p><p>${J('{文字|もじ}')}：Zen Maru Gothic（SIL Open Font License 1.1）</p><p>${J('{漢字|かんじ}の{読|よ}み')}：Unicode Han Database © Unicode, Inc.<br><a target="_blank" rel="noopener" href="https://www.unicode.org/license.txt">Unicode License v3</a></p></section>
     ${btn('privacy', J('プライバシーポリシー'))}${CONFIG.contactEmail ? `<section class="card"><h2 class="t">${J('お{問|と}い{合|あ}わせ')}</h2><p><a href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a></p></section>` : ''}`;
   },
   privacy() {

@@ -211,6 +211,18 @@ const TABLE = `
 あなたのスマホの中だけに 残ります。アプリを 消すと、いっしょに 消えます。|Saved only on your phone. They are deleted when you delete the app.|휴대폰 안에만 저장됩니다. 앱을 삭제하면 함께 지워집니다.|只保存在您的手机里。删除应用后会一并删除。|只儲存在您的手機裡。刪除App後會一併刪除。
 広告|Advertising|광고|广告|廣告
 広告は ありません。人の動きを 調べる しくみも 入れていません。|There are no ads and no tracking.|광고가 없습니다. 사용자를 추적하는 기능도 없습니다.|没有广告，也没有任何跟踪功能。|沒有廣告，也沒有任何追蹤功能。
+晴れ|Sunny|맑음|晴|晴
+曇り|Cloudy|흐림|多云|多雲
+雨|Rain|비|雨|雨
+大雨|Heavy rain|큰비|大雨|大雨
+雪|Snow|눈|雪|雪
+このあと 雨かも|Maybe rain later|나중에 비 올 수도|稍后可能下雨|稍後可能下雨
+このあと 雪かも|Maybe snow later|나중에 눈 올 수도|稍后可能下雪|稍後可能下雪
+今日の 天気予報|Today's forecast|오늘의 일기예보|今天的天气预报|今天的天氣預報
+天気|Weather|날씨|天气|天氣
+天気：気象庁の 予報を 短く 直しました。|Weather: shortened from the Japan Meteorological Agency (JMA) forecast.|날씨: 일본 기상청 예보를 짧게 고쳤습니다.|天气：根据日本气象厅的预报缩写。|天氣：根據日本氣象廳的預報縮寫。
+気象庁の 天気予報|JMA weather forecast|일본 기상청 일기예보|日本气象厅天气预报|日本氣象廳天氣預報
+トップの 天気は、気象庁の ページから もらいます。今いる場所は 送りません。IPアドレス（ネットの 住所のような 番号）は、気象庁に 伝わります。|The weather on the home screen comes from the Japan Meteorological Agency (JMA) website. Your location is not sent. JMA can see your IP address (a number that works like an address on the internet).|첫 화면의 날씨는 일본 기상청 사이트에서 가져옵니다. 현재 위치는 보내지 않습니다. IP 주소(인터넷 주소 같은 번호)는 기상청에 전달됩니다.|首页的天气来自日本气象厅网站。不会发送您的位置。IP地址（类似网络住址的号码）会传给气象厅。|首頁的天氣來自日本氣象廳網站。不會傳送您的位置。IP位址（類似網路住址的號碼）會傳給氣象廳。
 地図アプリ|Maps app|지도 앱|地图应用|地圖App
 地図|Map|지도|地图|地圖
 「地図」や「地図アプリで ひらく」を 押すと、その場所が 地図アプリに 伝わります。|When you tap "Map" or "Open in Maps", that place is passed to the maps app.|'지도'나 '지도 앱에서 열기'를 누르면 해당 장소가 지도 앱에 전달됩니다.|点选“地图”或“在地图应用中打开”时，该地点会传给地图应用。|點選「地圖」或「在地圖App中開啟」時，該地點會傳給地圖App。
