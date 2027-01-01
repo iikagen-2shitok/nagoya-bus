@@ -192,11 +192,12 @@ function chosenBus(line, v) {
   const l = (v.dest != null ? C.ridesTo(v.id, v.dest, now()) : C.departures(v.id, now())).filter(d => d.pole === line.pole && d.route === line.route && d.head === line.head), k = l.findIndex(d => v.sel === line.key + '@' + d.t);
   return { l, k: Math.max(k, 0), d: l[Math.max(k, 0)], extra: k > 2 ? l[k] : null };
 }
+let trying = 0; // 「音を ためす」で 鳴らしている番号（0 = 鳴っていない）
 // 降りる合図の オン・オフ。「ここから乗る・ここでおりる」の すぐ下に出す
 function bell(line, v) {
   const { d } = chosenBus(line, v); if (!d || !C.calls(d).some((x, i) => i && x.stop === v.dest)) return '';
   const small = t => `<br><small>${J(t)}</small>`;
-  return ride && ride.key === alarmKey(d) + v.dest ? btn('unride', `<span>${J('{降|お}りる{合図|あいず}を オフ')}${small('いまは オンです')}</span>`, 'bell') : btn('ride', `<span>${J('{降|お}りる{合図|あいず}を オン')}${small(Native.isApp ? '1つ{前|まえ}を すぎたら ふるえます' : '{画面|がめん}を つけたままに してください')}</span>`, 'hot bell', `data-v="${line.key}@${d.t}"`);
+  return (ride && ride.key === alarmKey(d) + v.dest ? btn('unride', `<span>${J('{降|お}りる{合図|あいず}を オフ')}${small('いまは オンです')}</span>`, 'bell') : btn('ride', `<span>${J('{降|お}りる{合図|あいず}を オン')}${small(Native.isApp ? '1つ{前|まえ}を すぎたら ふるえます' : '{画面|がめん}を つけたままに してください')}</span>`, 'hot bell', `data-v="${line.key}@${d.t}"`)) + btn('trysound', `<span>♪ ${J(trying ? '{音|おと}を {止|と}める' : '{音|おと}を ためす')}${trying ? small('マナーモードでは {鳴|な}りません') : ''}</span>`, 'try');
 }
 // 「金山 行き」を大きく、「（野立小学校経由）」は その下に小さく
 const headTo = i => { const l = D.heads[i][1], k = l.findIndex(x => x[0].startsWith('（')); return !isJa() || k < 1 ? toward(headN(i)) : toward(seg(l.slice(0, k))) + `<br><small class="via">${seg(l.slice(k))}</small>`; };
@@ -437,9 +438,10 @@ function render(focus, quiet) {
   else if (at) { const e = (!at.h && [...app.querySelectorAll('[data-a]')].find(b => b.dataset.a === at.a && b.dataset.v === at.v && b.dataset.k === at.k)) || app.querySelector('h1'); e && e.focus({ preventScroll: true }); }
   app.querySelectorAll('input').forEach(results); bar();
 }
-function go(p, o = {}) { Native.unhear(); cur().y = scrollY; stack.push({ p, ...o }); render(true); scrollTo(0, 0); }
-function goBack() { Native.hush(); Native.unhear(); if ($('#alert').hidden === false) return closeAlert(); if (stack.length > 1) stack.pop(); render(true); scrollTo(0, cur().y || 0); }
-function goTop() { Native.hush(); endVoice(); $('#alert').hidden = true; stack = [{ p: 'home' }]; render(true); scrollTo(0, 0); }
+function hushTry() { if (trying) { trying = 0; Native.quiet(); } }
+function go(p, o = {}) { hushTry(); Native.unhear(); cur().y = scrollY; stack.push({ p, ...o }); render(true); scrollTo(0, 0); }
+function goBack() { hushTry(); Native.hush(); Native.unhear(); if ($('#alert').hidden === false) return closeAlert(); if (stack.length > 1) stack.pop(); render(true); scrollTo(0, cur().y || 0); }
+function goTop() { hushTry(); Native.hush(); endVoice(); $('#alert').hidden = true; stack = [{ p: 'home' }]; render(true); scrollTo(0, 0); }
 const inPlace = f => { f(cur()); render(); };
 // 番号が合うバス。言葉に数字がなければ、バス停が見つからないときだけ（「栄」で 栄11 などが ならばないように）
 const findRoute = (q, stops) => { const l = C.searchRoute(q); return stops && !/.[0-9０-９一二三四五六七八九十]/.test(q) ? [] : l; };
@@ -578,6 +580,11 @@ const act = {
     const c = C.calls(d), dest = c.findIndex((x, i) => i && x.stop === v.dest);
     ride = { key: alarmKey(d) + v.dest, stop: v.dest, r: C.newRide(c.map(x => [D.poles[x.pole][2], D.poles[x.pole][3], absTime(x.t)]), dest) };
     saveRide(); startRide(); render();
+  },
+  async trysound() { // いきなり鳴って おどろかないように、先に 合図の音を 聞ける。もう一度押すと 止まる
+    if (trying) { trying = 0; Native.quiet(); return render(); }
+    const me = trying = Date.now(); render(); const end = () => { if (trying === me) { trying = 0; if (cur().p === 'stop') render(); } };
+    if (!await Native.sample(end) && trying === me) { end(); showAlert('{音|おと}を {鳴|な}らせませんでした', J('もう{一度|いちど} {押|お}してください。')); } else if (trying !== me) Native.quiet();
   },
   unride: () => { stopRide(); render(); }, closealert: closeAlert
 };

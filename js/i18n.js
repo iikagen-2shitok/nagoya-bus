@@ -59,6 +59,11 @@ const TABLE = `
 %1が 近づいたら 知らせます|We will alert you near %1|%1에 가까워지면 알려 드립니다|快到%1时会提醒您|快到%1時會提醒您
 降りる合図は オンです|Get-off alert is on|하차 알림이 켜져 있습니다|下车提醒已开启|下車提醒已開啟
 オフ|Turn off|끄기|关闭|關閉
+音を ためす|Try the sound|소리 들어 보기|试听声音|試聽聲音
+音を 止める|Stop the sound|소리 멈추기|停止声音|停止聲音
+マナーモードでは 鳴りません|No sound in silent mode|무음 모드에서는 울리지 않습니다|静音模式下不会响|靜音模式下不會響
+音を 鳴らせませんでした|Could not play the sound|소리를 재생하지 못했습니다|无法播放声音|無法播放聲音
+もう一度 押してください。|Please press it again.|다시 눌러 주세요.|请再按一次。|請再按一次。
 降りる合図を オフ|Turn off get-off alert|하차 알림 끄기|关闭下车提醒|關閉下車提醒
 いまは オンです|It is on now|지금 켜져 있습니다|现在已开启|現在已開啟
 降りる合図を オン|Turn on get-off alert|하차 알림 켜기|开启下车提醒|開啟下車提醒

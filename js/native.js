@@ -4,10 +4,16 @@ const Native = (() => {
   const cap = window.Capacitor, P = (cap && cap.Plugins) || {}, isApp = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
   // ウェブアプリとして みんなに出している場所（チップなど、アプリでしか使えないものを出さない）
   const isSite = !isApp && /\.github\.io$/.test(location.hostname);
-  const timers = {}; let onAlert = () => {}, ctx, tune, playing;
+  const timers = {}; let onAlert = () => {}, ctx, tune, tuned, playing;
   // ボタンを押したときに音の準備をしておく（スマホは、押したあとでないと音が出せない）
-  function wake() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); if (!tune) { tune = 1; fetch('aizu.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(b => { tune = b; }).catch(() => { tune = null; }); } } catch (e) {} }
-  const quiet = () => { try { playing && playing.stop(); } catch (e) {} playing = null; }; // 「わかった」を押したら 音を止める
+  function wake() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); if (!tune) { tune = 1; tuned = fetch('aizu.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(b => { tune = b; }).catch(() => { tune = null; }); } } catch (e) {} }
+  const quiet = () => { try { playing && playing.stop(); } catch (e) {} playing = null; };
+  // 「音を ためす」: 本番と同じ曲を鳴らす。おわったら（止めたら）done。鳴らせなければ false
+  async function sample(done) {
+    wake(); await tuned; if (!tune || !tune.duration) return false;
+    try { quiet(); const me = playing = ctx.createBufferSource(); me.buffer = tune; me.onended = () => { if (playing === me) playing = null; done(); }; me.connect(ctx.destination); me.start(); return true; } catch (e) { return false; }
+  }
+  // 「わかった」を押したら 音を止める
   function ring() {
     try { navigator.vibrate && navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
     if (!ctx) return;
@@ -166,5 +172,5 @@ const Native = (() => {
   }
   const apple = /iPad|iPhone|Mac/.test(navigator.userAgent);
   const mapUrl = (lat, lon, name) => apple ? `https://maps.apple.com/?ll=${lat},${lon}&q=${encodeURIComponent(name)}` : `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
-  return { quiet, isApp, isSite, awake, canSave, print, wake, init, askNotify, notifyAt, cancel, here, track, untrack, mapUrl, alertNow, canSpeak, hasVoice, speak, hush, canHear, touchApple, canTry, hearsWell, hear, unhear, tipPrices, tip };
+  return { quiet, sample, isApp, isSite, awake, canSave, print, wake, init, askNotify, notifyAt, cancel, here, track, untrack, mapUrl, alertNow, canSpeak, hasVoice, speak, hush, canHear, touchApple, canTry, hearsWell, hear, unhear, tipPrices, tip };
 })();
