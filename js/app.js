@@ -257,7 +257,7 @@ const pages = {
     let h = back() + `<h1 tabindex="-1">${stopN(id)}</h1>`, acts = `<div class="list acts" style="margin-top:28px">${btn('fav', J(fav ? '★ いつものバス{停|てい}から {外|はず}す' : '☆ いつものバス{停|てい}に {入|い}れる'), '', `data-v="${id}" aria-pressed="${fav}"`)}${btn('mark', J(marks.includes(id) ? '★ お{気|き}に{入|い}りから {外|はず}す' : '☆ お{気|き}に{入|い}りに {入|い}れる'), marks.includes(id) ? 'on' : '', `data-v="${id}" aria-pressed="${marks.includes(id)}"`)}<a class="btn" style="text-align:center" target="_blank" rel="noopener" href="${esc(Native.mapUrl(la.toFixed(6), lo.toFixed(6), nm + ' バス停'))}">${J('{地図|ちず}アプリで ひらく')}</a>${btn('paper', J('{時刻表|じこくひょう}を {見|み}る・{印刷|いんさつ}'), '', `data-v="${id}"`)}</div>`;
     if (nm === '名古屋駅' || nm === '栄') acts += btn('terminal', J('バスターミナルの {入口|いりぐち}と {目印|めじるし}'), '', `data-v="${nm === '栄' ? 'sakae' : 'nagoya'}"`);
     // 降りるバス停から
-    if (v.dest == null) h += `<section class="card getoff"><h2 class="with" style="margin-top:0"><span>${J('どこで {降|お}りますか？')}</span>${pic('think')}</h2><div class="quick">${quickDest(id)}</div><div style="height:14px"></div>${search('q-dest', 'ほかの {場所|ばしょ}を {入力|にゅうりょく}', v.q)}</section>`;
+    if (v.dest == null) h += `<section class="card getoff"><h2 class="with" style="margin-top:0"><span>${J('どこで {降|お}りますか？')}</span>${pic('think')}</h2>${search('q-dest', '{行|い}き{先|さき}を {検索|けんさく}', v.q)}</section>`;
     else {
       const r = C.ridesTo(id, v.dest, now());
       // どこで乗って どこで降りるかを、いつも両方書く（降りるバス停の時刻表と まちがえないように）。便がきまったら 時刻も
