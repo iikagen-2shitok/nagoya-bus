@@ -91,7 +91,7 @@ button.on .tag2:not(.z){background:#fff;color:var(--main)}
 .tag{display:inline-block;background:var(--hot);color:#fff;border-radius:9px;padding:0 10px;font-size:16px;font-weight:700}
 input[type=search],input[type=text],textarea{resize:none;font-family:inherit;color:inherit;display:block;line-height:1.5;width:100%;min-height:64px;border:3px solid var(--main);border-radius:18px;padding:8px 16px;background:#fff;font-size:21px;font-weight:700;-webkit-appearance:none;appearance:none}
 input::placeholder{color:#55766b;font-weight:500}label{font-weight:700;font-size:21px}
-rt{white-space:nowrap}.acts button{text-align:center}@media(min-width:680px){.acts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.via{font-size:18px;font-weight:700;color:var(--sub)}rt{white-space:nowrap}.acts button{text-align:center}@media(min-width:680px){.acts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* 時刻表 */
 .tt{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;font-variant-numeric:tabular-nums;table-layout:fixed}
 .tt th,.tt td{border:1px solid var(--line);padding:6px 5px;vertical-align:top;font-size:18px;line-height:1.55}.tt thead th{background:var(--main);color:#fff;font-size:16px}
@@ -133,4 +133,4 @@ h2.t{font-size:20px;margin:0}
 /* 文字を200%に拡大したとき（はばが 300より せまくなる）も、横に はみ出さない */
 @media(max-width:300px){.topbar.three,.ends2,.with,.wm,.split,.way2,.onoff,.row,.slot{flex-wrap:wrap}.topbar .mic,.three .mic,.ends2 button,.ends2 [data-a=top],.map{flex:1 1 100%;width:100%}#app *{white-space:normal!important}.split>*,.slot .open,.slot.empty .split>span:first-child{min-width:0;max-width:100%}.card{padding-left:12px;padding-right:12px}button,a,p,h1,h2,h3{overflow-wrap:anywhere}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.polehelp{margin:18px 0 4px;padding:12px 14px;border-radius:16px;background:var(--soft)}.polehelp p{margin:0 0 10px}
+.polemap,.bell{display:block;width:100%;text-align:center;margin:12px 0}.bell.hot small{color:#fff}[data-a=redoline]{margin-top:10px}

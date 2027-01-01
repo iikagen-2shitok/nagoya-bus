@@ -182,25 +182,35 @@ const isLong = i => D.stops[i][0].length > 9 ? 'long' : ''; // 長い名前は�
 const stopBtn = (act, i, right = '') => btn(act, `<span class="split"><span>${stopN(i)}</span>${right ? `<span>${right}</span>` : ''}</span>`, '', `data-v="${i}"`);
 
 // くわしいカード
-// 同じ名前の乗り場が いくつかあるバス停で、道の反対側などと まちがえないように、このバスの乗り場そのものを 地図で見せる
-function poleHelp(p) {
-  const [s, c, la, lo] = D.poles[p]; if (D.poles.filter(x => x[0] === s).length < 2) return '';
-  return `<div class="polehelp"><p>${J(c ? '{同|おな}じ{名前|なまえ}の {乗|の}り{場|ば}が ほかにも あります。{番号|ばんごう}と {行|い}き{先|さき}を たしかめてください。' : '{同|おな}じ{名前|なまえ}の {乗|の}り{場|ば}が ほかにも あります。この{乗|の}り{場|ば}の {番号|ばんごう}は {分|わ}かりません。バス{停|てい}の {行|い}き{先|さき}を たしかめてください。')}</p><a class="btn" style="text-align:center" target="_blank" rel="noopener" href="${esc(Native.mapUrl(la.toFixed(6), lo.toFixed(6), D.stops[s][0] + (c ? ' ' + c + 'のりば' : ' バス停')))}">${J('この {乗|の}り{場|ば}を {地図|ちず}で {見|み}る')}</a></div>`;
+// 道の反対側などと まちがえないように、このバスの乗り場そのものを 地図で見せる
+function poleMap(p) {
+  const [s, c, la, lo] = D.poles[p];
+  return `<a class="btn polemap" target="_blank" rel="noopener" href="${esc(Native.mapUrl(la.toFixed(6), lo.toFixed(6), D.stops[s][0] + (c ? ' ' + c + 'のりば' : ' バス停')))}">${J('{乗|の}り{場|ば}の {地図|ちず}を {見|み}る')}</a>`;
 }
+// この便名・行き先のバスのうち、いま えらんでいる1本
+function chosenBus(line, v) {
+  const l = (v.dest != null ? C.ridesTo(v.id, v.dest, now()) : C.departures(v.id, now())).filter(d => d.pole === line.pole && d.route === line.route && d.head === line.head), k = l.findIndex(d => v.sel === line.key + '@' + d.t);
+  return { l, k: Math.max(k, 0), d: l[Math.max(k, 0)], extra: k > 2 ? l[k] : null };
+}
+// 降りる合図の オン・オフ。「ここから乗る・ここでおりる」の すぐ下に出す
+function bell(line, v) {
+  const { d } = chosenBus(line, v); if (!d || !C.calls(d).some((x, i) => i && x.stop === v.dest)) return '';
+  const small = t => `<br><small>${J(t)}</small>`;
+  return ride && ride.key === alarmKey(d) + v.dest ? btn('unride', `<span>${J('{降|お}りる{合図|あいず}を オフ')}${small('いまは オンです')}</span>`, 'bell') : btn('ride', `<span>${J('{降|お}りる{合図|あいず}を オン')}${small(Native.isApp ? '1つ{前|まえ}を すぎたら ふるえます' : '{画面|がめん}を つけたままに してください')}</span>`, 'hot bell', `data-v="${line.key}@${d.t}"`);
+}
+// 「金山 行き」を大きく、「（野立小学校経由）」は その下に小さく
+const headTo = i => { const l = D.heads[i][1], k = l.findIndex(x => x[0].startsWith('（')); return !isJa() || k < 1 ? toward(headN(i)) : toward(seg(l.slice(0, k))) + `<br><small class="via">${seg(l.slice(k))}</small>`; };
 function detail(line, v) {
-  const deps = v.dest != null ? C.ridesTo(v.id, v.dest, now()) : C.departures(v.id, now());
-  const l = deps.filter(d => d.pole === line.pole && d.route === line.route && d.head === line.head);
-  const top = `<h3 style="font-size:26px;line-height:1.55">${headN(line.head)}</h3>${poleMark(line.pole)}<span class="no">${routeN(line.route)}</span></div>`;
+  const { l, k, d, extra } = chosenBus(line, v);
+  const top = `<h3 style="font-size:26px;line-height:1.55">${headTo(line.head)}</h3>${poleMark(line.pole)}<span class="no">${routeN(line.route)}</span></div>`;
   if (!l.length) return `<section class="card">${top}${noBus()}</section>`;
-  let k = l.findIndex(d => v.sel === line.key + '@' + d.t); const extra = k > 2 ? l[k] : null; if (k < 0) k = 0;
-  const d = l[k], box = [0, 1, 2].map(i => l[i] ? btn('pick', `<span class="sub">${J(['{最初|さいしょ}', '{次|つぎ}', 'その{次|つぎ}'][i])}</span><b>${C.hhmm(l[i].t)}</b><span class="sub">${ato(mins(l[i]))}</span>`, i === k ? 'on' : '', `data-v="${line.key}@${l[i].t}" aria-pressed="${i === k}"`) : '').join('');
+  const box = [0, 1, 2].map(i => l[i] ? btn('pick', `<span class="sub">${J(['{最初|さいしょ}', '{次|つぎ}', 'その{次|つぎ}'][i])}</span><b>${C.hhmm(l[i].t)}</b><span class="sub">${ato(mins(l[i]))}</span>`, i === k ? 'on' : '', `data-v="${line.key}@${l[i].t}" aria-pressed="${i === k}"`) : '').join('');
   const c = C.calls(d), dest = v.dest != null ? c.findIndex((x, i) => i && x.stop === v.dest) : -1, al = alarms.find(a => a.key === alarmKey(d));
   const li = c.map((x, i) => i === 0 ? `<li class="here"><div class="cell"><span><span class="tag a">${J('ここから{乗|の}る')}</span> ${stopN(x.stop)}</span><span class="t">${C.hhmm(x.t)}</span></div></li>`
     : `<li class="${i === dest ? 'end' : ''}">${btn('dest', `<span>${i === dest ? `<span class="tag">${J('ここでおりる')}</span> ` : ''}${stopN(x.stop)}${i === c.length - 1 ? ` <small>${J('{終点|しゅうてん}')}</small>` : ''}</span><span class="t">${C.hhmm(x.t)}</span>`, '', `data-v="${x.stop}" data-s="${line.key}@${d.t}"`)}</li>`).join('');
   return `<section class="card">${top}${extra ? `<p>${C.hhmm(extra.t)} ${J('のバスを{見|み}ています')}</p>` : ''}<div class="boxes">${box}</div>
   ${al ? btn('unalarm', J('お{知|し}らせを やめる'), '', `data-v="${al.id}"`) : mins(d) > 5 ? btn('alarm', `<span>${J('{近|ちか}づいたら しらせる')}<br><small style="color:#fff">${J('{発車|はっしゃ}の 5{分前|ふんまえ}')}</small></span>`, 'go', `data-v="${line.key}@${d.t}"`) : ''}
-  ${dest > 0 ? `<div style="height:12px"></div>${ride && ride.key === alarmKey(d) + v.dest ? btn('unride', J('{降|お}りる{合図|あいず}を やめる')) : btn('ride', `<span>${J('{降|お}りる{合図|あいず}を オン')}<br><small style="color:#fff">${J(Native.isApp ? '1つ{前|まえ}を すぎたら ふるえます' : '{画面|がめん}を つけたままに してください')}</small></span>`, 'hot', `data-v="${line.key}@${d.t}"`)}` : ''}
-  ${poleHelp(line.pole)}
+  ${v.dest == null ? poleMap(line.pole) : ''}
   <h2>${J('このバスが とまるバス{停|てい}')}</h2>${dest < 0 ? `<p class="sub">${J('{降|お}りるバス{停|てい}を {押|お}すと、{降|お}りる{合図|あいず}が {使|つか}えます。')}</p>` : ''}<ol class="stops">${li}</ol></section>`;
 }
 const alarmKey = d => [C.ymd(now()), d.pat, d.pos, d.t].join('.');
@@ -252,7 +262,7 @@ const pages = {
       const r = C.ridesTo(id, v.dest, now());
       // どこで乗って どこで降りるかを、いつも両方書く（降りるバス停の時刻表と まちがえないように）。便がきまったら 時刻も
       const got = v.sel && r.find(d => `${d.pole}/${d.route}/${d.head}@${d.t}` === v.sel), at = t => t == null ? '' : `<span class="time">${C.hhmm(t)}</span> `;
-      h += `<div class="card"><div class="way2"><p class="geton"><span class="tag a">${J('ここから{乗|の}る')}</span><br>${at(got ? got.t : null)}<b>${stopN(id)}</b></p><p class="getoff"><span class="tag">${J('ここでおりる')}</span><br>${at(got ? got.arr : null)}<b>${stopN(v.dest)}</b></p></div>${btn('redo', J('{降|お}りる{場所|ばしょ}を えらびなおす'), 'back')}`;
+      h += `<div class="card"><div class="way2"><p class="geton"><span class="tag a">${J('ここから{乗|の}る')}</span><br>${at(got ? got.t : null)}<b>${stopN(id)}</b></p><p class="getoff"><span class="tag">${J('ここでおりる')}</span><br>${at(got ? got.arr : null)}<b>${stopN(v.dest)}</b></p></div>${v.line ? bell(findLine(id, v.line), v) + poleMap(findLine(id, v.line).pole) : ''}${btn('redo', J('{降|お}りる{場所|ばしょ}を えらびなおす'), 'back')}`;
       if (!v.line) h += r.length ? `<h2 class="t">${J('{乗|の}るバスを えらぶ')}</h2><div class="list">${r.slice(0, v.more ? 30 : TOP).map(d => { const k = d.pole + '/' + d.route + '/' + d.head, c = poleCode(d.pole); return btn('take', `<span class="trip"><span class="onoff"><span class="on1"><span class="sub">${J('{乗|の}る{時間|じかん}')}</span><br><span class="time">${C.hhmm(d.t)}</span></span><i aria-hidden="true">→</i><span class="off"><span class="sub">${J('{降|お}りる{時間|じかん}')}</span><br><span class="time">${C.hhmm(d.arr)}</span></span><span class="sub left">${ato(mins(d))}</span></span><span class="sub"><span class="no">${routeN(d.route)}</span>${c ? J(' {乗|の}り{場|ば} ') + '<b>' + esc(c) + '</b>' : ''}<br>${J('{行|い}き{先|さき}：')}${headN(d.head)}</span></span>`, '', `data-v="${k}@${d.t}"`); }).join('')}</div>${r.length > TOP && !v.more ? btn('more', J('もっと{見|み}る'), 'back') : ''}` : noBus();
       else h += btn('redoline', J('ほかのバスを えらぶ'), 'back');
       h += '</div>';
@@ -263,9 +273,8 @@ const pages = {
     const heads = [...new Set(lines.map(l => l.head))]; if (heads.length === 1) v.head = heads[0];
     const next = {}; for (const d of C.departures(id, now())) next[d.head] = next[d.head] || d;
     heads.sort((a, b) => (next[a] ? next[a].t : 9e4) - (next[b] ? next[b].t : 9e4));
-    h += acts;
     h += `<h2>${J('または {行|い}き{先|さき}から えらぶ')}</h2><div class="list">${heads.map(x => { const o = v.head === x; return btn('head', `<span class="split"><span><span class="sub">${J('{行|い}き{先|さき}：')}</span>${headN(x)}</span><span class="sub">${next[x] ? C.hhmm(next[x].t) : J('{今日|きょう}は {終|お}わり')}</span></span>`, o ? 'on' : '', `data-v="${x}" aria-expanded="${o}"`) + (o ? `<div id="open">${lines.filter(l => l.head === x).map(l => detail(l, v)).join('')}</div>` : ''); }).join('')}</div>`;
-    return h + NOTE();
+    return h + NOTE() + acts;
   },
   pickfav(v) { // v.m = お気に入りのほう
     const L = v.m ? marks : favs, max = v.m ? MARKS : MAX;
@@ -547,7 +556,7 @@ const act = {
   line1(e) { const n = D.stops[e.v][0], l = picked[n] || [], a = l.includes(e.k) ? l.filter(x => x !== e.k) : [...l, e.k]; if (a.length) picked[n] = a; else delete picked[n]; saveFav(); inPlace(() => {}); },
   marks: () => go('marks'), pickmark: () => go('pickfav', { m: 1 }),
   search: () => go('search'), from(e) { inPlace(v => { v.id = +e.v; v.q = ''; }); const c = app.querySelectorAll('.card')[1]; c.tabIndex = -1; c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'nearest' }); }, refrom: () => { inPlace(v => { v.id = null; v.q = ''; }); scrollTo(0, 0); },
-  dest(e) { const n = D.stops[+e.v][0]; store.set('dests', [n, ...store.list('dests', x => isName(x) && x !== n)].slice(0, 12)); if (cur().p === 'search') { cur().q = ''; return go('stop', { id: cur().id, dest: +e.v }); } inPlace(v => { v.dest = +e.v; v.q = ''; if (e.s) { v.sel = e.s; v.line = e.s.split('@')[0]; } else v.line = v.sel = null; }); document.activeElement.blur(); const c = app.querySelector('.stops .end') || app.querySelector('.card'); if (c) { c.tabIndex = -1; c.focus({ preventScroll: true }); c.scrollIntoView({ block: e.s ? 'center' : 'start' }); } },
+  dest(e) { const n = D.stops[+e.v][0]; store.set('dests', [n, ...store.list('dests', x => isName(x) && x !== n)].slice(0, 12)); if (cur().p === 'search') { cur().q = ''; return go('stop', { id: cur().id, dest: +e.v }); } inPlace(v => { v.dest = +e.v; v.q = ''; if (e.s) { v.sel = e.s; v.line = e.s.split('@')[0]; } else v.line = v.sel = null; }); document.activeElement.blur(); const c = app.querySelector('.card'); if (c) { c.tabIndex = -1; c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'start' }); } },
   redo: () => inPlace(v => { v.dest = v.line = v.sel = null; v.more = false; }), redoline: () => inPlace(v => v.line = v.sel = null), more: () => inPlace(v => v.more = true),
   take: e => { inPlace(v => { v.sel = e.v; v.line = e.v.split('@')[0]; }); const c = app.querySelector('.card'); c && c.scrollIntoView({ block: 'start' }); },
   head: (e) => inPlace(v => { v.head = v.head === +e.v ? null : +e.v; v.sel = v.line = null; }), pick: e => inPlace(v => v.sel = e.v),
