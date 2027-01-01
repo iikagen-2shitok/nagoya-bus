@@ -313,6 +313,8 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 読みこんでいます|Loading…|불러오는 중입니다|正在加载…|載入中…
 お金は かかりません|You will not be charged|요금이 청구되지 않습니다|不会收费|不會收費
 ここは 確認用の ページです。アプリに なると、ここで チップが できます。|This is a preview page. Tips will work here in the app.|이곳은 확인용 페이지입니다. 앱이 되면 여기서 팁을 줄 수 있습니다.|这是预览页面。在应用中可在此打赏。|這是預覽頁面。在App中可在此打賞。
+運転手の コアラ：はち太|Koala bus driver: Hachita|버스 기사 코알라: 하치타|考拉司机：Hachita（はち太）|無尾熊司機：Hachita（はち太）
+はち太も、とても よろこんでいます。|Hachita is very happy, too.|하치타도 무척 기뻐하고 있어요.|Hachita也非常高兴。|Hachita也非常高興。
 ありがとう ございます！|Thank you!|감사합니다!|谢谢您！|謝謝您！
 確認を 待っています|Waiting for approval|승인을 기다리고 있습니다|正在等待确认|正在等待確認
 許可が 出ると、チップが 届きます。|Your tip will arrive once it is approved.|승인되면 팁이 전달됩니다.|获得批准后，打赏就会送达。|獲得核准後，打賞就會送達。

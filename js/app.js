@@ -367,7 +367,7 @@ const pages = {
   },
   langs() { return back() + title('ことば', 'happy') + `<div class="list">${LANGS.map(([k, n, h]) => btn('setlang', `<span lang="${h}">${J2(n)}</span>`, k === lang ? 'on big' : 'big', `data-v="${k}" aria-pressed="${k === lang}"`)).join('')}</div>`; },
   about() {
-    return back() + title('このアプリについて') + pic('c-driver') + `<section class="card"><h2 class="t">${J('{非公式|ひこうしき}アプリです')}</h2><p>${J('「なごやバスなび」は、{個人|こじん}が {作|つく}った アプリです。{名古屋市|なごやし}{交通局|こうつうきょく}とは {関係|かんけい}ありません。')}</p><p>${J('{作|つく}った{人|ひと}')}：${isJa() ? J2('イイ{加減|かげん}にしとK') : '<span lang="ja">イイ加減にしとK</span>'}</p></section>
+    return back() + title('このアプリについて') + pic('c-driver') + `<section class="card"><h2 class="t">${J('{非公式|ひこうしき}アプリです')}</h2><p>${J('「なごやバスなび」は、{個人|こじん}が {作|つく}った アプリです。{名古屋市|なごやし}{交通局|こうつうきょく}とは {関係|かんけい}ありません。')}</p><p>${J('{作|つく}った{人|ひと}')}：${isJa() ? J2('イイ{加減|かげん}にしとK') : '<span lang="ja">イイ加減にしとK</span>'}</p><p>${J('{運転手|うんてんしゅ}の コアラ：はち{太|た}')}</p></section>
     <section class="card"><h2 class="t">${J('データの{出|で}どころ')}</h2><p>${J('{時刻表|じこくひょう}・バス{停|てい}：{名古屋市|なごやし}「{市|し}バスGTFS-JPデータ」（2026{年|ねん}3{月|がつ}28{日|にち}{改正|かいせい}）を {使|つか}いやすい{形|かたち}に {直|なお}しました。')}<br><a target="_blank" rel="noopener" href="https://data.bodik.jp/dataset/231002_7109030000_bus-gtfs-jp">${J('データのページ')}</a>　<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a></p><p>${J('お{店|みせ}')}：© Overture Maps Foundation<br><a target="_blank" rel="noopener" href="https://docs.overturemaps.org/attribution/">overturemaps.org</a></p><p>${J('{天気|てんき}：{気象庁|きしょうちょう}の {予報|よほう}を {短|みじか}く {直|なお}しました。')}<br><a target="_blank" rel="noopener" href="https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=230000">${J('{気象庁|きしょうちょう}の {天気|てんき}{予報|よほう}')}</a></p><p>${J('{文字|もじ}')}：Zen Maru Gothic（SIL Open Font License 1.1）</p><p>${J('{漢字|かんじ}の{読|よ}み')}：Unicode Han Database © Unicode, Inc.<br><a target="_blank" rel="noopener" href="https://www.unicode.org/license.txt">Unicode License v3</a></p></section>
     ${btn('privacy', J('プライバシーポリシー'))}${CONFIG.contactEmail ? `<section class="card"><h2 class="t">${J('お{問|と}い{合|あ}わせ')}</h2><p><a href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a></p></section>` : ''}`;
   },
@@ -519,7 +519,7 @@ const act = {
     if (!Native.isApp) return showAlert('お{金|かね}は かかりません', J('ここは {確認用|かくにんよう}の ページです。アプリに なると、ここで チップが できます。'));
     if (tipping) return; tipping = true; render();
     const r = await Native.tip(e.v); tipping = false; render();
-    if (r === 'ok') showAlert('ありがとう ございます！', J('もらった {応援|おうえん}は、アプリを もっと {使|つか}いやすく {直|なお}すために {使|つか}います。'), '', 'yatta');
+    if (r === 'ok') showAlert('ありがとう ございます！', J('はち{太|た}も、とても よろこんでいます。') + '<br>' + J('もらった {応援|おうえん}は、アプリを もっと {使|つか}いやすく {直|なお}すために {使|つか}います。'), '', 'yatta');
     else if (r === 'wait') showAlert('{確認|かくにん}を {待|ま}っています', J('{許可|きょか}が {出|で}ると、チップが {届|とど}きます。'));
     else if (r === 'fail') showAlert('チップが できませんでした', J('お{金|かね}は かかっていないか、App Storeなどの {購入|こうにゅう}の {記録|きろく}で たしかめてください。'), '', 'cry');
   },
