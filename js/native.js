@@ -23,12 +23,13 @@ const Native = (() => {
   }
   // バイブ オン・オフ: オンなら、合図のあとに くり返し ふるえる（オフでも、iPhoneの設定で 通知そのものが1回ふるえることはある）
   let shake = true; const setShake = v => { shake = v; };
-  const canBuzz = () => !!(isApp ? P.Haptics : navigator.vibrate && /Android/i.test(navigator.userAgent));
+  // iPad は ふるえる部品が ないので、ボタンを出さない
+  const canBuzz = () => !!(isApp ? P.Buzz && !/iPad/.test(navigator.userAgent) && !(/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) : navigator.vibrate && /Android/i.test(navigator.userAgent));
   function buzz() { // 3回 ふるえる
     if (!isApp) { try { navigator.vibrate([500, 300, 500, 300, 500]); } catch (e) {} return; }
-    [0, 900, 1800].forEach(t => setTimeout(() => { try { P.Haptics.vibrate({ duration: 500 }).catch(() => {}); } catch (e) {} }, t));
+    if (canBuzz()) try { P.Buzz.buzz().catch(() => {}); } catch (e) {}
   }
-  const alertNow = (title, body) => { ring(); onAlert(title, body); };
+  const alertNow = (title, body) => { ring(); if (isApp && shake) buzz(); onAlert(title, body); };
   async function askNotify() {
     if (!isApp || !P.LocalNotifications) return true;
     const r = await P.LocalNotifications.requestPermissions(); return r.display === 'granted';
@@ -96,7 +97,7 @@ const Native = (() => {
     if (!isApp) return;
     if (P.LocalNotifications) {
       try { await P.LocalNotifications.createChannel({ id: 'bus', name: 'バスのお知らせ', importance: 5, vibration: true, sound: 'aizu.wav' }); } catch (e) {}
-      try { await P.LocalNotifications.addListener('localNotificationReceived', n => { if (n.id >= NEXT) return; rung = n.id; onAlert(n.title, n.body); }); } catch (e) {}
+      try { await P.LocalNotifications.addListener('localNotificationReceived', n => { if (n.id >= NEXT) return; rung = n.id; if (shake) buzz(); onAlert(n.title, n.body); }); } catch (e) {}
     }
     if (P.App) try { await P.App.addListener('backButton', cb.back); } catch (e) {}
   }
