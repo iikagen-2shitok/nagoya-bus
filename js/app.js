@@ -486,7 +486,7 @@ function cands(word, among, rs, typed, all) {
   // 乗りかえなしで行けないバス停を さがしたとき: 行ける中で、そのバス停に近い所を ならべる
   const far = among && !hit.length && !rs.length ? [word, q].map(t => C.search(t)[0]).find(i => i != null && among.size && !among.has(i)) : undefined;
   const round = far === undefined ? [] : C.near(...C.center(far), 2000).map(x => x.stop).filter(i => among.has(i)).slice(0, 5);
-  const exact = typed && hit.some(i => D.stops[i][0] === word || D.stops[i][2] === word); // 打った文字が 1つの名前と ぴったり同じなら たさない
+  const exact = typed && word !== fixed && hit.some(i => D.stops[i][0] === word || D.stops[i][2] === word); // 打った文字が 1つの名前と ぴったり同じなら たさない
   const like = far !== undefined || exact || rs.length || hit.length >= 5 ? [] : [...new Set([...(C.town(q) ? C.search(C.town(q), among) : []), ...C.guess(q, among), ...C.similar(q, among, 9)])].filter(i => !hit.includes(i)).slice(0, 5 - hit.length), top = rs.slice(0, 6);
   return { top, hit, far, round, like, rest: hits.length - hit.length, n: top.length + hit.length + round.length + like.length };
 }
@@ -501,6 +501,20 @@ function heard(l, among) {
   for (const t of l) if (C.searchRoute(t).length) return t.trim();
   for (const t of l) { const q = cut(t); if (q && C.guess(q, among).length) return q; }
   return cut(l[0]) || l[0];
+}
+let fixed = ''; // 聞きまちがいを なおした名前（ほかの似た名前も 下に出す）
+// 声だけ: そのままでは見つからない言葉を、読みの近い バス停の名前に なおす（三鷹車庫 → 猪高車庫、医者 → 一社）。まようときは なおさない
+function mend(l, among) {
+  const q = heard(l, among); fixed = ''; if (C.search(q, among).length || C.searchRoute(q).length) return q;
+  if (among) for (const t of l) { const w = heard([t]); if (C.search(w).length) return w; } // 乗りかえなしで行けない バス停でも、合っている名前なら そのまま
+  const t = l.map(x => heard([x])); let i = C.best(t, among); if (i < 0 && among) i = C.best(t);
+  return i < 0 ? q : fixed = D.stops[i][0];
+}
+// iPhoneに「この名前を よく聞いて」と たのむ 100こ（アップルの目安が100こまで）。お気に入り・近く・おもなバス停の 順。漢字と よみの両方
+function hints(page, among) {
+  const at = page.id != null && among ? C.center(page.id) : place && [place.lat, place.lon], far = i => C.dist(...at, ...C.center(i));
+  const big = [...D.stops.keys()].sort((a, b) => C.goes(b).length - C.goes(a).length), l = among ? [...among].sort((a, b) => far(a) - far(b)) : [...marks, ...favs, ...(at ? C.near(...at, 3000).slice(0, 15).map(x => x.stop) : []), ...big];
+  const s = new Set(), name = [...new Set(l)]; for (const i of name.slice(0, 50)) { s.add(D.stops[i][0]); s.add(D.stops[i][2]); } for (const i of name.slice(50)) { if (s.size >= 100) break; s.add(D.stops[i][0]); } return [...s].slice(0, 100);
 }
 function voicePanel(id) {
   const a = $('#alert'); a.className = 'mini voice';
@@ -519,7 +533,7 @@ const act = {
     const keys = !e.f && (e.k || micBad || !Native.hearsWell()); voicePanel(id);
     if (keys) { me.typing = true; voiceSay('key'); return Native.touchApple || $('#q-voice').focus(); } // iPhone・iPad では、本人が らんを押す（かってに開いた キーボードでは、声が 入らないことがある）
     // 聞きまちがいを へらすヒント（iPhone）: 行けるバス停か、近くのバス停の名前
-    const hint = [...(me.among || (place ? C.near(place.lat, place.lon, 5000).map(x => x.stop) : D.stops.keys()))].slice(0, 100).map(i => D.stops[i][0]);
+    const hint = hints(page, me.among);
     hearing = id; show(); voiceSay('wait');
     try { l = await Native.hear(hint, (k, t) => { if (k === 'slow') micBad = true; if (ask === me && !me.typing) voiceSay(k, t); }); } catch (x) { err = x.message; }
     if (ask !== me) { if (!ask) { hearing = ''; show(); } return; }
@@ -527,7 +541,7 @@ const act = {
     if (me.typing) return;
     if (err) { if (err === 'denied') micBad = true; return voiceSay(err); }
     micBad = false; ask = null; $('#alert').hidden = true; if (cur() !== page) return;
-    const q = heard(l, me.among); if (id === 'q-top') { page.heard = q; render(); return scrollTo(0, 0); }
+    const q = mend(l, me.among); if (id === 'q-top') { page.heard = q; render(); return scrollTo(0, 0); }
     const box = $('#' + id); box.value = q; results(box); if (id !== 'q-place') page.q = q; $(`#${id}-r`).scrollIntoView({ block: 'nearest' });
   },
   usual: e => go('usual', { i: +e.v }),

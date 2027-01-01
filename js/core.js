@@ -193,6 +193,16 @@ const Core = (() => {
   function guess(q, among) { return last.q === q && last.among === among && last.D === D ? last.l : (last = { q, among, D, l: guess2(q, among) }).l; } // 同じ言葉を 何度も 計算しない
   function guess2(q, among) { const r = costs(q, among).filter(x => x[0] <= Math.max(.9, .24 * x[3])).sort((a, b) => a[0] - b[0] || a[1] - b[1]); return r.filter(x => x[0] <= r[0][0] + .8).slice(0, 6).map(x => x[2]); }
   const scored = (q, among) => new Map(costs(q, among).map(x => [x[2], x[0] / Math.max(3, x[3])]));
+  // 声で聞こえた言葉（候補がいくつか）から、ひとつの バス停に しぼれるか。しぼれたら その番号、まようときは -1（三鷹車庫 → 猪高車庫、医者 → 一社）
+  function best(l, among) {
+    const low = new Map(), Y = readings();
+    for (const q of l) {
+      const h = [...hira(q).replace(/[、。,.!?！？ー\s]/g, '')]; if (h.length < 2 || h.length > 16 || h.some(c => !/[ぁ-ん]/.test(c) && !NUM[c] && !Y[c])) continue; // 読めない文字が あるときは 決めつけない
+      for (const [c, m, i, len] of costs2(q, among)) if (len === m && c <= Math.min(1.05, .18 * m) && !(low.get(i) <= c)) low.set(i, c);
+    }
+    const r = [...low].sort((a, b) => a[1] - b[1]); return r.length && (r.length < 2 || r[1][1] - r[0][1] >= .35) ? r[0][0] : -1;
+  }
+  const gap = c => c === 'っ' ? .4 : 1; // 「っ」は 聞きおとしやすい
   // 読みで くらべて、どれだけ ちがうか [ちがい, 長さ, 番号, くらべた長さ]
   let lastC = {}; const costs = (q, among) => lastC.q === q && lastC.among === among && lastC.D === D ? lastC.l : (lastC = { q, among, D, l: costs2(q, among) }).l;
   function costs2(q, among) {
@@ -202,8 +212,8 @@ const Core = (() => {
     const memo = {}, sb = (a, b) => memo[a + b] ?? (memo[a + b] = sub(a, b)), r = [];
     D.stops.forEach((s, i) => {
       if (among ? !among.has(i) : !at[i].length) return;
-      const y = keys[i][1].replace(/ー/g, ''), m = y.length, step = (row, c) => { const n = [row[0] + 1]; for (let j = 1; j <= m; j++) n[j] = Math.min(row[j] + 1, n[j - 1] + 1, row[j - 1] + sb(c, y[j - 1])); return n; };
-      let row = Array.from({ length: m + 1 }, (_, j) => j);
+      const y = keys[i][1].replace(/ー/g, ''), m = y.length, step = (row, c) => { const d = gap(c), n = [row[0] + d]; for (let j = 1; j <= m; j++) n[j] = Math.min(row[j] + d, n[j - 1] + gap(y[j - 1]), row[j - 1] + sb(c, y[j - 1])); return n; };
+      let row = [0]; for (let j = 1; j <= m; j++) row[j] = row[j - 1] + gap(y[j - 1]);
       for (const x of t) { if (typeof x === 'string') { row = step(row, x); continue; } let best = row.map(v => v + 1.5); for (const w of x) { let z = row; for (const c of w) z = step(z, c); best = best.map((v, j) => Math.min(v, z[j])); } row = best; }
       let cost = row[m], len = m; for (let j = 2; j < m; j++) { const v = row[j] + .35 * Math.min(m - j, 4); if (v < cost) { cost = v; len = j; } }
       r.push([cost, m, i, len]);
@@ -266,6 +276,6 @@ const Core = (() => {
   }
 
   const hhmm = t => { t = ((t % 1440) + 1440) % 1440; return Math.floor(t / 60) + ':' + pad(t % 60); };
-  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, goes, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, town, guess, similar, similarRoute, searchRoute, newRide, rideStep, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
+  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, goes, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, town, guess, best, similar, similarRoute, searchRoute, newRide, rideStep, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
