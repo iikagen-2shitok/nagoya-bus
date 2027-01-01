@@ -155,7 +155,11 @@ const search = (id, label, val) => `<label for="${id}">${J(label)}</label><input
 // いつもの・近く・お気に入りの画面の いちばん上: 右上に「音声で入力」、聞こえたバス停は 題のすぐ下に出す
 const topBar = (t, v, img) => `<div class="topbar three">${btn('back', J('← もどる'), 'back')}${micBtn('q-top')}</div>${title(t, img)}${v.heard ? (c => `<section class="card heard"><h2>「${esc(v.heard)}」</h2>${c.n ? `<div class="list">${candList(c, i => stopBtn(v.p === 'near' ? 'place' : 'addfav', i, v.p === 'near' ? '' : `<span class="sub">${J((v.p === 'marks' ? marks : favs).includes(i) ? '{入|はい}っています' : '＋ ふやす')}</span>`), 'top')}</div>` : none('{見|み}つかりません。もういちど {話|はな}してください。', 'b-surprise')}</section>`)(cands(v.heard, null, findRoute(v.heard, C.search(v.heard).length).slice(0, 5), false, more === 'top' + v.heard)) : ''}`;
 // 一覧の横の 小さなマップ。交通局の「市バス接近情報」をひらく（近く・いつもの・お気に入りの3か所だけ）
-const nowUrl = i => CONFIG.nowBus + encodeURIComponent(D.stops[i][0].replace('簞', '箪')) + CONFIG.nowAt; // 瓢簞山だけ、交通局のページは「箪」
+const nowUrl = (i, to) => { // 交通局のページは 瓢簞山が「箪」、太閤通口が 半角の( )。to は 行き先のバス停の名前（そこへ行くバスだけに しぼって ひらく）
+  const n = s => encodeURIComponent(s.replace('簞', '箪').replace('（', '(').replace('）', ')')); return CONFIG.nowBus + n(D.stops[i][0]) + (to && to !== D.stops[i][0] ? CONFIG.nowTo + n(to) : '') + CONFIG.nowAt;
+};
+const bare = h => h.replace(/<rt[^>]*>.*?<\/rt>|<[^>]+>/g, '').replace(/"/g, '');
+const mapBtn = (i, to) => `<a class="map" href="${nowUrl(i, to)}" target="_blank" rel="noopener"${to ? ` aria-label="${bare(toward(stopN(byName(to))))} ${P('{今|いま}のバス')}"` : ''}>${icon('map')}<span>${J('{今|いま}のバス')}</span></a>`;
 // いつものバス停で「このバスだけ 出す」とえらんだ 便名と行き先。 picked[バス停の名前] = ['名駅１２|如意車庫前', …]。なければ ぜんぶ
 let picked = {};
 const lineKey = (r, h) => D.routes[r][0] + '|' + D.heads[h][0];
@@ -169,9 +173,11 @@ const ways = i => {
   let ends = [...new Set(C.goes(i).filter(x => !l.length || l.includes(lineKey(x.route, x.head))).map(x => D.stops[x.end][0]))]; const n = ends.length;
   if (n > 4 && !l.length) ends = [...new Set(all.map(name))].slice(0, 4);
   const t = e => (all.find(x => name(x) === e) || { t: 9e4 }).t; ends.sort((a, b) => t(a) - t(b)); // 早く来るバスが 上
-  return `<span class="us"><b class="nm">${stopN(i)}</b>${ends.map(e => { const d = all.find(x => name(x) === e), m = d && mins(d); return `<span class="way1">${d ? bound(d.route, e === D.stops[i][0] ? headN(d.head) : stopN(byName(e))) : `<span class="bound">${toward(stopN(byName(e)))}</span>`}${d ? `<span class="split"><span class="time">${C.hhmm(d.t)}</span><b class="left">${m <= 0 ? J('まもなく') : m < 60 ? F('あと<b>%1</b>{分|ふん}', m) : ato(m)}</b></span>` : `<span class="sub">${J('{今日|きょう}は {終|お}わり')}</span>`}</span>`; }).join('')}${ends.length ? '' : `<span class="sub">${J('{今日|きょう}は {終|お}わり')}</span>`}${n > ends.length ? `<span class="sub">${F('ほか %1', n - ends.length)}</span>` : ''}</span>`;
+  // 行き先ごとに、右に「今のバス」。押すと、その行き先のバスが どこまで来ているかが ひらく
+  const row = e => { const d = all.find(x => name(x) === e), m = d && mins(d); return `<div class="wm">${btn('usual', `<span class="way1">${d ? bound(d.route, e === D.stops[i][0] ? headN(d.head) : stopN(byName(e))) : `<span class="bound">${toward(stopN(byName(e)))}</span>`}${d ? `<span class="split"><span class="time">${C.hhmm(d.t)}</span><b class="left${m <= 0 ? ' soft' : ''}">${m <= 0 ? J('まもなく') : m < 60 ? F('あと<b>%1</b>{分|ふん}', m) : ato(m)}</b></span>` : `<span class="sub">${J('{今日|きょう}は {終|お}わり')}</span>`}</span>`, '', `data-v="${i}"`)}${mapBtn(i, e)}</div>`; };
+  return `<section class="us" data-stop="${i}">${btn('usual', `<b class="nm">${stopN(i)}</b>${ends.length ? '' : `<span class="sub">${J('{今日|きょう}は {終|お}わり')}</span>`}${n > ends.length ? `<span class="sub">${F('ほか %1', n - ends.length)}</span>` : ''}`, 'name', `data-v="${i}"`)}${ends.map(row).join('')}</section>`;
 };
-const withMap = (i, b) => `<div class="wm">${b}<a class="map" href="${nowUrl(i)}" target="_blank" rel="noopener">${icon('map')}<span>${J('{今|いま}のバス')}</span></a></div>`;
+const withMap = (i, b) => `<div class="wm">${b}${mapBtn(i)}</div>`;
 const isLong = i => D.stops[i][0].length > 9 ? 'long' : ''; // 長い名前は、ボタンを2つぶんの はばにする
 const stopBtn = (act, i, right = '') => btn(act, `<span class="split"><span>${stopN(i)}</span>${right ? `<span>${right}</span>` : ''}</span>`, '', `data-v="${i}"`);
 
@@ -285,7 +291,7 @@ const pages = {
   favs(v) { // 3つのバス停の一覧: 名前・次の時刻・あと何分。押すとくわしい画面
     const h = topBar('いつものバス{停|てい}', v, 'cap');
     if (!favs.length) return h + `${none('まだ ありません。バス{停|てい}を {決|き}めると、ここに {次|つぎ}のバスが {出|で}ます。', 'b-wink')}${btn('pickfav', J('バス{停|てい}を {決|き}める'), 'go')}`;
-    return h + `<div class="list">${favOrder().map(i => withMap(i, btn('usual', ways(i), '', `data-v="${i}"`))).join('')}</div><p class="sub">${J('{時刻表|じこくひょう}の {時間|じかん}です。おくれることが あります。')}</p>${btn('pickfav', J('いつものバス{停|てい}を {変|か}える'))}`;
+    return h + `<div class="list">${favOrder().map(ways).join('')}</div><p class="sub">${J('{時刻表|じこくひょう}の {時間|じかん}です。おくれることが あります。')}</p>${btn('pickfav', J('いつものバス{停|てい}を {変|か}える'))}`;
   },
   usual(v) { // ひとつのバス停の「まもなく・次・その次」
     const i = v.i, l = deps(i).slice(0, 3);
