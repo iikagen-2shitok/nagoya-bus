@@ -15,11 +15,18 @@ const Native = (() => {
   }
   // 「わかった」を押したら 音を止める
   function ring() {
-    try { navigator.vibrate && navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
+    try { shake && navigator.vibrate && navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
     if (!ctx) return;
     if (tune && tune.duration) try { quiet(); playing = ctx.createBufferSource(); playing.buffer = tune; playing.connect(ctx.destination); playing.start(); return; } catch (e) {}
     // 曲が まだ用意できていないときは、かんたんな音
     try { [0, .25, .5].forEach((d, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = [660, 880, 990][i]; g.gain.setValueAtTime(.001, ctx.currentTime + d); g.gain.exponentialRampToValueAtTime(.3, ctx.currentTime + d + .02); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + d + .22); o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + .25); }); } catch (e) {}
+  }
+  // バイブ オン・オフ: オンなら、合図のあとに くり返し ふるえる（オフでも、iPhoneの設定で 通知そのものが1回ふるえることはある）
+  let shake = true; const setShake = v => { shake = v; };
+  const canBuzz = () => !!(isApp ? P.Haptics : navigator.vibrate && /Android/i.test(navigator.userAgent));
+  function buzz() { // 3回 ふるえる
+    if (!isApp) { try { navigator.vibrate([500, 300, 500, 300, 500]); } catch (e) {} return; }
+    [0, 900, 1800].forEach(t => setTimeout(() => { try { P.Haptics.vibrate({ duration: 500 }).catch(() => {}); } catch (e) {} }, t));
   }
   const alertNow = (title, body) => { ring(); onAlert(title, body); };
   async function askNotify() {
@@ -36,6 +43,14 @@ const Native = (() => {
       return Promise.race([work, new Promise(ok => setTimeout(() => { over = true; ok(false); }, 3000))]);
     });
   }
+  // 通知は1回しか ふるえないので、あとから3回 つづけて出して 気づきやすくする（音の曲が とちゅうで切れないように、おわってから）
+  // 番号は id に NEXT を足したもの。画面を開いている人が「わかった」を押したら、のこりは とめる
+  const NEXT = 1e7, ids = id => [0, 1, 2, 3].map(k => id + k * NEXT); let rung = 0;
+  const notes = (id, at, title, body) => (shake ? [0, 7500, 10000, 12500] : [0]).map((ms, k) => ({ id: id + k * NEXT, title, body, sound: k ? 'muon.wav' : 'aizu.wav', channelId: 'bus', threadIdentifier: 'bus', schedule: { at: new Date(at + ms), allowWhileIdle: true } }));
+  function still() {
+    quiet(); const id = rung; rung = 0; if (!isApp || !P.LocalNotifications || !id) return;
+    inLine(id, async () => { try { await P.LocalNotifications.cancel({ notifications: ids(id).slice(1).map(id => ({ id })) }); await P.LocalNotifications.removeAllDeliveredNotifications(); } catch (e) {} });
+  }
   // 決まった時刻に知らせる。スマホに予約できなかったら false（アプリを開いている間だけは、かわりに ここで鳴らす）
   async function notifyAt(id, time, title, body) {
     clearTimeout(timers[id]); const me = gen[id] = (gen[id] || 0) + 1;
@@ -43,7 +58,7 @@ const Native = (() => {
     if (!isApp || !P.LocalNotifications) { ring(); return !isApp; }
     const ok = await inLine(id, async () => {
       if (me !== gen[id]) return true; // もう やめたか、新しい予約に かわった
-      try { await P.LocalNotifications.schedule({ notifications: [{ id, title, body, sound: 'aizu.wav', channelId: 'bus', schedule: { at: new Date(Math.max(time, Date.now() + 500)), allowWhileIdle: true } }] }); return true; } catch (e) { return false; }
+      try { await P.LocalNotifications.schedule({ notifications: notes(id, Math.max(time, Date.now() + 500), title, body) }); return true; } catch (e) { return false; }
     });
     if (me !== gen[id]) return true;
     if (!ok) ring();
@@ -51,7 +66,7 @@ const Native = (() => {
   }
   async function cancel(id) {
     clearTimeout(timers[id]); gen[id] = (gen[id] || 0) + 1;
-    if (isApp && P.LocalNotifications) await inLine(id, async () => { try { await P.LocalNotifications.cancel({ notifications: [{ id }] }); } catch (e) {} });
+    if (isApp && P.LocalNotifications) await inLine(id, async () => { try { await P.LocalNotifications.cancel({ notifications: ids(id).map(id => ({ id })) }); } catch (e) {} });
   }
 
   function here() {
@@ -81,7 +96,7 @@ const Native = (() => {
     if (!isApp) return;
     if (P.LocalNotifications) {
       try { await P.LocalNotifications.createChannel({ id: 'bus', name: 'バスのお知らせ', importance: 5, vibration: true, sound: 'aizu.wav' }); } catch (e) {}
-      try { await P.LocalNotifications.addListener('localNotificationReceived', n => onAlert(n.title, n.body)); } catch (e) {}
+      try { await P.LocalNotifications.addListener('localNotificationReceived', n => { if (n.id >= NEXT) return; rung = n.id; onAlert(n.title, n.body); }); } catch (e) {}
     }
     if (P.App) try { await P.App.addListener('backButton', cb.back); } catch (e) {}
   }
@@ -172,5 +187,5 @@ const Native = (() => {
   }
   const apple = /iPad|iPhone|Mac/.test(navigator.userAgent);
   const mapUrl = (lat, lon, name) => apple ? `https://maps.apple.com/?ll=${lat},${lon}&q=${encodeURIComponent(name)}` : `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
-  return { quiet, sample, isApp, isSite, awake, canSave, print, wake, init, askNotify, notifyAt, cancel, here, track, untrack, mapUrl, alertNow, canSpeak, hasVoice, speak, hush, canHear, touchApple, canTry, hearsWell, hear, unhear, tipPrices, tip };
+  return { quiet, still, sample, setShake, canBuzz, buzz, isApp, isSite, awake, canSave, print, wake, init, askNotify, notifyAt, cancel, here, track, untrack, mapUrl, alertNow, canSpeak, hasVoice, speak, hush, canHear, touchApple, canTry, hearsWell, hear, unhear, tipPrices, tip };
 })();

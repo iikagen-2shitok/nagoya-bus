@@ -133,4 +133,4 @@ h2.t{font-size:20px;margin:0}
 /* 文字を200%に拡大したとき（はばが 300より せまくなる）も、横に はみ出さない */
 @media(max-width:300px){.topbar.three,.ends2,.with,.wm,.split,.way2,.onoff,.row,.slot{flex-wrap:wrap}.topbar .mic,.three .mic,.ends2 button,.ends2 [data-a=top],.map{flex:1 1 100%;width:100%}#app *{white-space:normal!important}.split>*,.slot .open,.slot.empty .split>span:first-child{min-width:0;max-width:100%}.card{padding-left:12px;padding-right:12px}button,a,p,h1,h2,h3{overflow-wrap:anywhere}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.polemap,.bell{display:block;width:100%;text-align:center;margin:12px 0}.bell.hot small{color:#fff}.try{display:block;width:auto;min-height:44px;margin:0 auto;padding:4px 18px;font-size:16px;text-align:center;border-radius:22px}[data-a=redoline]{margin-top:10px}
+.polemap,.bell{display:block;width:100%;text-align:center;margin:12px 0}.bell.hot small{color:#fff}.tries{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.try{width:auto;min-height:44px;margin:0;padding:4px 12px;white-space:nowrap;font-size:16px;text-align:center;border-radius:22px}[data-a=redoline]{margin-top:10px}

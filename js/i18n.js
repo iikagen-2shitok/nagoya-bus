@@ -59,6 +59,8 @@ const TABLE = `
 %1が 近づいたら 知らせます|We will alert you near %1|%1에 가까워지면 알려 드립니다|快到%1时会提醒您|快到%1時會提醒您
 降りる合図は オンです|Get-off alert is on|하차 알림이 켜져 있습니다|下车提醒已开启|下車提醒已開啟
 オフ|Turn off|끄기|关闭|關閉
+バイブ：オン|Vibration: on|진동: 켬|振动：开|震動：開
+バイブ：オフ|Vibration: off|진동: 끔|振动：关|震動：關
 音を ためす|Try the sound|소리 들어 보기|试听声音|試聽聲音
 音を 止める|Stop the sound|소리 멈추기|停止声音|停止聲音
 マナーモードでは 鳴りません|No sound in silent mode|무음 모드에서는 울리지 않습니다|静音模式下不会响|靜音模式下不會響

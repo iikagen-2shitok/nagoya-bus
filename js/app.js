@@ -192,12 +192,13 @@ function chosenBus(line, v) {
   const l = (v.dest != null ? C.ridesTo(v.id, v.dest, now()) : C.departures(v.id, now())).filter(d => d.pole === line.pole && d.route === line.route && d.head === line.head), k = l.findIndex(d => v.sel === line.key + '@' + d.t);
   return { l, k: Math.max(k, 0), d: l[Math.max(k, 0)], extra: k > 2 ? l[k] : null };
 }
+let shake = store.get('shake', true) !== false; Native.setShake(shake);
 let trying = 0; // 「音を ためす」で 鳴らしている番号（0 = 鳴っていない）
 // 降りる合図の オン・オフ。「ここから乗る・ここでおりる」の すぐ下に出す
 function bell(line, v) {
   const { d } = chosenBus(line, v); if (!d || !C.calls(d).some((x, i) => i && x.stop === v.dest)) return '';
   const small = t => `<br><small>${J(t)}</small>`;
-  return (ride && ride.key === alarmKey(d) + v.dest ? btn('unride', `<span>${J('{降|お}りる{合図|あいず}を オフ')}${small('いまは オンです')}</span>`, 'bell') : btn('ride', `<span>${J('{降|お}りる{合図|あいず}を オン')}${small(Native.isApp ? '1つ{前|まえ}を すぎたら ふるえます' : '{画面|がめん}を つけたままに してください')}</span>`, 'hot bell', `data-v="${line.key}@${d.t}"`)) + btn('trysound', `<span>♪ ${J(trying ? '{音|おと}を {止|と}める' : '{音|おと}を ためす')}${trying ? small('マナーモードでは {鳴|な}りません') : ''}</span>`, 'try');
+  return (ride && ride.key === alarmKey(d) + v.dest ? btn('unride', `<span>${J('{降|お}りる{合図|あいず}を オフ')}${small('いまは オンです')}</span>`, 'bell') : btn('ride', `<span>${J('{降|お}りる{合図|あいず}を オン')}${small(Native.isApp ? '1つ{前|まえ}を すぎたら ふるえます' : '{画面|がめん}を つけたままに してください')}</span>`, 'hot bell', `data-v="${line.key}@${d.t}"`)) + `<div class="tries">${Native.canBuzz() ? btn('shake', `<span>${J(shake ? 'バイブ：オン' : 'バイブ：オフ')}</span>`, 'try' + (shake ? ' on' : ''), `aria-pressed="${shake}"`) : ''}` + btn('trysound', `<span>♪ ${J(trying ? '{音|おと}を {止|と}める' : '{音|おと}を ためす')}${trying ? small('マナーモードでは {鳴|な}りません') : ''}</span>`, 'try') + '</div>';
 }
 // 「金山 行き」を大きく、「（野立小学校経由）」は その下に小さく
 const headTo = i => { const l = D.heads[i][1], k = l.findIndex(x => x[0].startsWith('（')); return !isJa() || k < 1 ? toward(headN(i)) : toward(seg(l.slice(0, k))) + `<br><small class="via">${seg(l.slice(k))}</small>`; };
@@ -581,6 +582,11 @@ const act = {
     ride = { key: alarmKey(d) + v.dest, stop: v.dest, r: C.newRide(c.map(x => [D.poles[x.pole][2], D.poles[x.pole][3], absTime(x.t)]), dest) };
     saveRide(); startRide(); render();
   },
+  async shake() { // バイブ オン・オフ。オンにすると、どんな ふるえかが その場で分かる。もう予約してある合図も 直す
+    shake = !shake; store.set('shake', shake); Native.setShake(shake); if (shake) Native.buzz(); render();
+    for (const a of alarms.filter(a => a.time > Date.now())) { await Native.cancel(a.id); if (alarms.includes(a)) armAlarm(a); }
+    const me = ride, due = me && !me.done && me.due; if (due > Date.now()) { await Native.cancel(RIDE); if (ride === me && !me.done) plan(Math.max(due, me.due)); }
+  },
   async trysound() { // いきなり鳴って おどろかないように、先に 合図の音を 聞ける。もう一度押すと 止まる
     if (trying) { trying = 0; Native.quiet(); return render(); }
     const me = trying = Date.now(); render(); const end = () => { if (trying === me) { trying = 0; if (cur().p === 'stop') render(); } };
@@ -633,7 +639,7 @@ new MutationObserver(() => {
 }).observe($('#alert'), { attributes: true, attributeFilter: ['hidden'] });
 document.addEventListener('click', e => { const b = e.target.closest('#app [data-a]'); if (b) from = { ...b.dataset }; }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#alert').hidden) closeAlert(); });
-function closeAlert() { endVoice(); Native.quiet(); $('#alert').hidden = true; if (ride && ride.done) stopRide(); render(); }
+function closeAlert() { endVoice(); Native.still(); $('#alert').hidden = true; if (ride && ride.done) stopRide(); render(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { const said = b.closest('#q-voice-r'); if (said) { endVoice(); $('#alert').hidden = true; } act[b.dataset.a](said ? { ...b.dataset, keep: 1 } : b.dataset); } });
 // 文字のらんを 押したら、キーボードの マイクと ぶつからないように 聞くのを やめる
 document.addEventListener('focusin', e => { if (e.target.id === 'q-voice' && ask && !ask.typing) { ask.typing = true; Native.unhear(); voiceSay('key'); } });
