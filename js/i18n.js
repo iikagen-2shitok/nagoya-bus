@@ -305,9 +305,7 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 ☆ お気に入りに 入れる|☆ Add to favorites|☆ 즐겨찾기에 추가|☆ 加入收藏|☆ 加入收藏
 いつものバス停・お気に入り|My stops and favorites|내 정류장·즐겨찾기|常用车站・收藏|常用站牌・收藏
 作っている人を 応援|Support the maker|만든 사람 응원하기|支持开发者|支持開發者
-「なごやバスなび」は、個人が 作っている アプリです。|"Nagoya Bus Navi" is made by an individual.|‘나고야 버스 내비’는 개인이 만드는 앱입니다.|“名古屋公交导航”是由个人制作的应用。|「名古屋公車導航」是由個人製作的應用程式。
 もらった 応援は、アプリを もっと 使いやすく 直すために 使います。|Your support goes toward making this app easier to use.|보내 주신 응원은 앱을 더 쓰기 쉽게 고치는 데 사용합니다.|您的支持将用于让应用更好用。|您的支持將用於讓應用程式更好用。
-このアプリは、ぜんぶ 無料です。チップを しなくても、全部 使えます。|This app is completely free. Everything works without a tip.|이 앱은 모두 무료입니다. 팁을 주지 않아도 전부 사용할 수 있습니다.|本应用完全免费。不打赏也能使用全部功能。|本App完全免費。不打賞也能使用全部功能。
 1回だけの 支払いです。毎月 かかることは ありません。|One-time payment. You will not be charged every month.|한 번만 결제됩니다. 매달 청구되지 않습니다.|仅支付一次，不会按月扣费。|僅付款一次，不會按月扣款。
 いまは チップを 使えません。あとで もういちど ひらいてください。|Tips are not available now. Please try again later.|지금은 팁을 사용할 수 없습니다. 나중에 다시 열어 주세요.|目前无法打赏，请稍后再试。|目前無法打賞，請稍後再試。
 読みこんでいます|Loading…|불러오는 중입니다|正在加载…|載入中…
@@ -315,6 +313,10 @@ JRゲートタワー|JR Gate Tower|JR 게이트타워|JR Gate Tower|JR Gate Towe
 ここは 確認用の ページです。アプリに なると、ここで チップが できます。|This is a preview page. Tips will work here in the app.|이곳은 확인용 페이지입니다. 앱이 되면 여기서 팁을 줄 수 있습니다.|这是预览页面。在应用中可在此打赏。|這是預覽頁面。在App中可在此打賞。
 運転手の コアラ：はち太|Koala bus driver: Hachita|버스 기사 코알라: 하치타|考拉司机：Hachita（はち太）|無尾熊司機：Hachita（はち太）
 はち太も、とても よろこんでいます。|Hachita is very happy, too.|하치타도 무척 기뻐하고 있어요.|Hachita也非常高兴。|Hachita也非常高興。
+いつも ありがとうございます。|Thank you for using this app.|늘 이용해 주셔서 감사합니다.|感谢您一直以来的使用。|感謝您一直以來的使用。
+使いやすさを 大切に しているので、広告は ありません。ぜんぶ 無料です。|We care about ease of use, so there are no ads. Everything is free.|사용하기 편한 앱을 위해 광고를 넣지 않았습니다. 모두 무료입니다.|为了方便好用，本应用没有广告，全部免费。|為了方便好用，本App沒有廣告，全部免費。
+気に入ったら、応援してもらえると うれしいです。|If you like it, we'd be happy to have your support.|마음에 드셨다면 응원해 주시면 기쁘겠습니다.|如果您喜欢，欢迎支持我们。|如果您喜歡，歡迎支持我們。
+チップを しなくても、全部 使えます。|You can use everything without leaving a tip.|팁을 주지 않아도 모두 사용할 수 있습니다.|不打赏也可以使用全部功能。|不打賞也可以使用全部功能。
 ありがとう ございます！|Thank you!|감사합니다!|谢谢您！|謝謝您！
 確認を 待っています|Waiting for approval|승인을 기다리고 있습니다|正在等待确认|正在等待確認
 許可が 出ると、チップが 届きます。|Your tip will arrive once it is approved.|승인되면 팁이 전달됩니다.|获得批准后，打赏就会送达。|獲得核准後，打賞就會送達。
