@@ -626,7 +626,7 @@ new MutationObserver(() => {
 }).observe($('#alert'), { attributes: true, attributeFilter: ['hidden'] });
 document.addEventListener('click', e => { const b = e.target.closest('#app [data-a]'); if (b) from = { ...b.dataset }; }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#alert').hidden) closeAlert(); });
-function closeAlert() { endVoice(); $('#alert').hidden = true; if (ride && ride.done) stopRide(); render(); }
+function closeAlert() { endVoice(); Native.quiet(); $('#alert').hidden = true; if (ride && ride.done) stopRide(); render(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { const said = b.closest('#q-voice-r'); if (said) { endVoice(); $('#alert').hidden = true; } act[b.dataset.a](said ? { ...b.dataset, keep: 1 } : b.dataset); } });
 // 文字のらんを 押したら、キーボードの マイクと ぶつからないように 聞くのを やめる
 document.addEventListener('focusin', e => { if (e.target.id === 'q-voice' && ask && !ask.typing) { ask.typing = true; Native.unhear(); voiceSay('key'); } });
