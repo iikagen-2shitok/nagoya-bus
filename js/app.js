@@ -608,7 +608,7 @@ const noBell = () => `<br><small><b>${J('お{知|し}らせを {予約|よやく
 function bar() {
   alarms = alarms.filter(a => a.end > Date.now());
   if (ride && !ride.done && Date.now() > ride.r.pts[ride.r.dest][2] + (ride.late || 0) + 12e5) stopRide(); // 着いて20分たったら、おわりにする
-  const h = ride ? `<div class="in"><span>${J('{降|お}りる{合図|あいず}')}：${stopN(ride.stop)}<br><small>${J(Date.now() - ride.ok > 60000 ? '{場所|ばしょ}が {分|わ}からないので、{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせます。' : ride.gps ? '{場所|ばしょ}を {見|み}ています' : '{場所|ばしょ}を {調|しら}べています')}</small>${ride.noBell ? noBell() : ''}</span>${btn('unride', J('やめる'))}</div>` : alarms.length ? `<div class="in"><span>${esc(alarms[0].t)} ${J('の 5{分前|ふんまえ}に お{知|し}らせ')}${alarms.some(a => a.noBell) ? noBell() : ''}</span>${btn('unalarm', J('やめる'), '', `data-v="${alarms[0].id}"`)}</div>` : '';
+  const h = ride ? `<div class="in"><span>${F('%1が {近|ちか}づいたら {知|し}らせます', stopN(ride.stop))}<br><small>${J(Date.now() - ride.ok > 60000 ? '{場所|ばしょ}が {分|わ}からないので、{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせます。' : ride.gps ? '{降|お}りる{合図|あいず}は オンです' : '{場所|ばしょ}を {調|しら}べています')}</small>${ride.noBell ? noBell() : ''}</span>${btn('unride', J('オフ'))}</div>` : alarms.length ? `<div class="in"><span>${esc(alarms[0].t)} ${J('の 5{分前|ふんまえ}に お{知|し}らせ')}${alarms.some(a => a.noBell) ? noBell() : ''}</span>${btn('unalarm', J('やめる'), '', `data-v="${alarms[0].id}"`)}</div>` : '';
   Native.awake(!!(ride || alarms.length));
   if ($('#bar').innerHTML !== h) $('#bar').innerHTML = h;
 }
