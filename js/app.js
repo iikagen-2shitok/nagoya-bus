@@ -155,7 +155,7 @@ const search = (id, label, val) => `<label for="${id}">${J(label)}</label><input
 // いつもの・近く・お気に入りの画面の いちばん上: 右上に「音声で入力」、聞こえたバス停は 題のすぐ下に出す
 const topBar = (t, v, img) => `<div class="topbar three">${btn('back', J('← もどる'), 'back')}${micBtn('q-top')}</div>${title(t, img)}${v.heard ? (c => `<section class="card heard"><h2>「${esc(v.heard)}」</h2>${c.n ? `<div class="list">${candList(c, i => stopBtn(v.p === 'near' ? 'place' : 'addfav', i, v.p === 'near' ? '' : `<span class="sub">${J((v.p === 'marks' ? marks : favs).includes(i) ? '{入|はい}っています' : '＋ ふやす')}</span>`), 'top')}</div>` : none('{見|み}つかりません。もういちど {話|はな}してください。', 'b-surprise')}</section>`)(cands(v.heard, null, findRoute(v.heard, C.search(v.heard).length).slice(0, 5), false, more === 'top' + v.heard)) : ''}`;
 // 一覧の横の 小さなマップ。交通局の「市バス接近情報」をひらく（近く・いつもの・お気に入りの3か所だけ）
-const nowUrl = i => CONFIG.nowBus + encodeURIComponent(D.stops[i][0].replace('簞', '箪')); // 瓢簞山だけ、交通局のページは「箪」
+const nowUrl = i => CONFIG.nowBus + encodeURIComponent(D.stops[i][0].replace('簞', '箪')) + CONFIG.nowAt; // 瓢簞山だけ、交通局のページは「箪」
 // いつものバス停で「このバスだけ 出す」とえらんだ 便名と行き先。 picked[バス停の名前] = ['名駅１２|如意車庫前', …]。なければ ぜんぶ
 let picked = {};
 const lineKey = (r, h) => D.routes[r][0] + '|' + D.heads[h][0];
