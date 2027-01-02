@@ -247,6 +247,8 @@ const Core = (() => {
   }
   // 時刻表で知らせる時刻（1つ前のバス停を出るころ。すぐ次で降りるなら1分前）
   const planTime = r => r.dest > 1 ? r.pts[r.dest - 1][2] + 15000 : Math.max(r.pts[0][2] + 15000, r.pts[1][2] - 60000);
+  // 見はりを おわりにする時刻。乗ってから: 着く時刻（おくれも入れる）の5分後。乗っていないとき: 発車の30分後。バスが おくれて進んでいる間は、さいごに進んでから15分。長くても 着く時刻の3時間後
+  const rideEnd = r => { const go = r.pts[0][2], arrive = r.pts[r.dest][2] + (r.pl || 0), base = (r.p || 0) > 300 ? arrive + 3e5 : Math.max(arrive + 3e5, go + 18e5); return Math.min(Math.max(base, (r.pt || 0) + 9e5), arrive + 108e5); };
   // 位置が来るたびに呼ぶ。{fire: いま知らせるか, late: 何msおくれているか(分からなければnull)}
   function rideStep(r, lat, lon, now, acc = 0) {
     if (acc > 150) return { fire: false, late: null };
@@ -270,12 +272,13 @@ const Core = (() => {
     r.c = null; r.t = now; r.seen = true; r.at = Math.max(r.at, pos);
     let i = 1; while (i < r.dest && r.len[i] < r.at) i++;
     const f = (r.at - r.len[i - 1]) / Math.max(1, r.len[i] - r.len[i - 1]), sched = r.pts[i - 1][2] + f * (r.pts[i][2] - r.pts[i - 1][2]);
+    if (r.at - (r.p || 0) > 50) { r.p = r.at; r.pt = now; r.pl = Math.max(0, now - sched); } // さいごに進んだ 所・時刻・そのときの おくれ
     const gap = r.len[r.dest] - r.len[r.dest - 1], line = r.dest > 1 ? r.len[r.dest - 1] + (gap < 150 ? -30 : 40) : gap < 150 ? 0 : gap * .3;
     // 道から200mより離れているとき（並行道路・回り道）は、おくれを信じない。予約を先へのばして 鳴らないことを ふせぐ
     return { fire: r.at >= line, late: best > 200 ? null : Math.max(0, now - sched) };
   }
 
   const hhmm = t => { t = ((t % 1440) + 1440) % 1440; return Math.floor(t / 60) + ':' + pad(t % 60); };
-  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, goes, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, town, guess, best, similar, similarRoute, searchRoute, newRide, rideStep, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
+  return { load, get D() { return D; }, services, expired, departures, calls, reachable, ridesTo, alightIndex, lines, goes, timetable, routeHeads, routeEnds, routeWays, dist, walk, center, near, search, town, guess, best, similar, similarRoute, searchRoute, newRide, rideStep, rideEnd, planTime, hhmm, weight: s => at[s].length, polesOf: s => polesOf[s], stopOf, ymd };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

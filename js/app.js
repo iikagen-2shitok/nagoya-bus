@@ -629,15 +629,15 @@ function startRide() {
     if (!ride || ride.done) return;
     const s = C.rideStep(ride.r, la, lo, Date.now(), acc);
     if (s.fire || s.late !== null) { ride.ok = Date.now(); if (!ride.gps) { ride.gps = true; bar(); } }
-    if (s.fire) { const me = ride, w = say(); ride.done = true; ride.fired = Date.now(); saveRide(); Native.untrack(); Native.cancel(RIDE).then(() => ride === me && Native.notifyAt(RIDE, Date.now(), ...w)); } // 文は先に作る。鳴らす前に「やめる」を押したら 鳴らさない
-    else if (s.late !== null && Date.now() - last > 20000) { last = Date.now(); ride.late = s.late; plan(Math.max(Date.now() + 45000, C.planTime(ride.r) + s.late)); saveRide(); } // おくれに合わせて予約を直す
-  }, P('{降|お}りる{合図|あいず}'), P('{降|お}りるバス{停|てい}が{近|ちか}づいたら{知|し}らせます'), () => { if (ride) { ride.ok = 0; bar(); } });
+    if (s.fire) { const me = ride, w = say(); ride.done = true; ride.fired = Date.now(); saveRide(); Native.cancel(RIDE).then(() => ride === me && Native.notifyAt(RIDE, Date.now(), ...w)).catch(() => {}).then(() => { if (ride === me) Native.untrack(); }); } // 文は先に作る。鳴らす前に「やめる」を押したら 鳴らさない
+    else if (s.late !== null && Date.now() - last > 20000) { last = Date.now(); ride.late = s.late; plan(Math.max(Date.now() + 45000, C.planTime(ride.r) + s.late)); saveRide(); Native.until(C.rideEnd(ride.r)); } // おくれに合わせて予約を直す
+  }, P('{降|お}りる{合図|あいず}'), P('{降|お}りるバス{停|てい}が{近|ちか}づいたら{知|し}らせます'), () => { if (ride) { ride.ok = 0; bar(); } }, C.rideEnd(ride.r));
 }
 async function stopRide() { ride = null; store.set('ride', null); await Native.untrack(); await Native.cancel(RIDE); }
 const noBell = () => `<br><small><b>${J('お{知|し}らせを {予約|よやく}できませんでした。{画面|がめん}を ひらいたままに してください。')}</b></small>`;
 function bar() {
   alarms = alarms.filter(a => a.end > Date.now());
-  if (ride && !ride.done && Date.now() > ride.r.pts[ride.r.dest][2] + (ride.late || 0) + 12e5) stopRide(); // 着いて20分たったら、おわりにする
+  if (ride && !ride.done && Date.now() > C.rideEnd(ride.r)) stopRide(); // 降りたあと・乗らなかったときに、ずっと場所を見つづけない
   const h = ride ? `<div class="in"><span>${F('%1が {近|ちか}づいたら {知|し}らせます', stopN(ride.stop))}<br><small>${J(Date.now() - ride.ok > 60000 ? '{場所|ばしょ}が {分|わ}からないので、{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせます。' : ride.gps ? '{降|お}りる{合図|あいず}は オンです' : '{場所|ばしょ}を {調|しら}べています')}</small>${ride.noBell ? noBell() : ''}</span>${btn('unride', J('オフ'))}</div>` : alarms.length ? `<div class="in"><span>${esc(alarms[0].t)} ${J('の 5{分前|ふんまえ}に お{知|し}らせ')}${alarms.some(a => a.noBell) ? noBell() : ''}</span>${btn('unalarm', J('やめる'), '', `data-v="${alarms[0].id}"`)}</div>` : '';
   Native.awake(!!(ride || alarms.length));
   if ($('#bar').innerHTML !== h) $('#bar').innerHTML = h;
@@ -687,14 +687,14 @@ function mixed() {
   // 名前でおぼえておく（ダイヤ改正で番号が変わっても、お気に入りが残るように）
   favs = store.list('favs', isName).map(byName).filter(i => i >= 0).slice(0, MAX); marks = store.list('marks', isName).map(byName).filter(i => i >= 0).slice(0, MARKS);
   { const o = store.get('lines', {}); if (o && typeof o === 'object') for (const i of favs) { const n = D.stops[i][0], l = Array.isArray(o[n]) ? o[n].filter(k => C.goes(i).some(x => lineKey(x.route, x.head) === k)) : []; if (l.length) picked[n] = l; } } // 時刻表が変わって なくなったバスは 外す
-  await Native.init({ back: goBack, alert(t, body) {
+  await Native.init({ back: goBack, end() { if (ride && !ride.done) { stopRide(); render(); } }, alert(t, body) {
     if (ride && t === ride.title) { ride.done = true; Native.untrack(); arrived(); }
     else if (ride && t === ride.soft) { ride.softDone = true; saveRide(); showAlert('そろそろ\n{降|お}ります', `${stopN(ride.stop)}<br><small>${J('{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせています。バスが おくれていると、まだ {先|さき}です。{外|そと}や バスの {放送|ほうそう}で たしかめてください。')}</small>`, '', 'c-point', true); }
     else { const a = alarms.find(x => body.startsWith(x.stop)); if (a) showAlert('まもなく\nバスが{来|き}ます', stopN(byName(a.stop)) + '　' + esc(a.t), '', 'c-driver', true); }
   } });
   alarms = alarms.filter(a => a.time > Date.now()); if (alarms.length > 1) onlyBus(alarms[alarms.length - 1].key); alarms.forEach(a => armAlarm(a)); // 前の版で ためていた人の分も 1本に
   const r = store.get('ride', null);
-  if (r && !r.done && byName(r.stop) >= 0 && r.r && r.r.dest > 0 && Array.isArray(r.r.pts) && Array.isArray(r.r.len) && r.r.pts[r.r.dest] && r.r.pts[r.r.dest][2] > Date.now() - 6e5) { ride = { ...r, stop: byName(r.stop) }; startRide(); } else store.set('ride', null);
+  if (r && !r.done && byName(r.stop) >= 0 && r.r && r.r.dest > 0 && Array.isArray(r.r.pts) && Array.isArray(r.r.len) && r.r.pts[r.r.dest] && C.rideEnd(r.r) > Date.now()) { ride = { ...r, stop: byName(r.stop) }; startRide(); } else store.set('ride', null);
   shown = C.hhmm(now().getHours() * 60 + now().getMinutes()); render(); if (store.get('gps') && favs.length > 1) locate(); setInterval(tick, 5000); document.addEventListener('visibilitychange', tick);
   if (Native.isSite && navigator.serviceWorker) {
     // 新しい中身が とどいたら、ひらいてすぐ・最初の画面にいるときだけ、読みなおす

@@ -79,13 +79,16 @@ const Native = (() => {
   }
   let watch, turnW = 0; // turnW: はじめている途中で やめたとき、見はりを残さないための番号
   // 乗っている間の位置。アプリでは、画面をとじていても続く
-  async function track(cb, title, message, lost = () => {}) {
+  let onLoc = null, onLost = null; // iPhone: 見はりは いつも1つ（RideGps）
+  const until = at => { if (isApp && P.RideGps && onLoc) try { P.RideGps.until({ until: at }).catch(() => {}); } catch (e) {} };
+  async function track(cb, title, message, lost = () => {}, end = 0) {
     await untrack(); const me = turnW; let ok = true;
     // 「使っている間だけ」の許可で足りる（合図は 画面を開いているときに始めるので）。「いつも」は もらわない
     if (isApp && P.Geolocation) try { const r = await P.Geolocation.requestPermissions({ permissions: ['location'] }); ok = !r || r.location !== 'denied'; } catch (e) { ok = false; }
     if (me !== turnW) return;
     if (!ok) lost(); // それでも下で始めてみる（あとから許可されることがある）
-    if (isApp && P.BackgroundGeolocation) {
+    if (isApp && P.RideGps) { onLoc = cb; onLost = lost; try { await P.RideGps.start({ until: end || Date.now() + 108e5 }); } catch (e) { if (me === turnW) lost(); } }
+    else if (isApp && P.BackgroundGeolocation) {
       let id; try { id = await P.BackgroundGeolocation.addWatcher({ backgroundTitle: title, backgroundMessage: message, requestPermissions: false, stale: false, distanceFilter: 15 }, (l, e) => l ? cb(l.latitude, l.longitude, l.accuracy) : e && lost()); } catch (e) { if (me === turnW) lost(); return; }
       if (me !== turnW) { try { await P.BackgroundGeolocation.removeWatcher({ id }); } catch (e) {} return; }
       watch = ['bg', id];
@@ -93,10 +96,14 @@ const Native = (() => {
     else if (navigator.geolocation) watch = ['web', navigator.geolocation.watchPosition(p => cb(p.coords.latitude, p.coords.longitude, p.coords.accuracy), lost, { enableHighAccuracy: true, maximumAge: 5000 })];
     else lost();
   }
-  async function untrack() { turnW++; const w = watch; watch = null; if (!w) return; if (w[0] === 'bg') { try { await P.BackgroundGeolocation.removeWatcher({ id: w[1] }); } catch (e) {} } else navigator.geolocation.clearWatch(w[1]); }
+  async function untrack() {
+    turnW++; const w = watch; watch = null; onLoc = onLost = null;
+    if (isApp && P.RideGps) { try { await P.RideGps.stop(); } catch (e) {} return; } // 番号に たよらず、いつでも 全部止める
+    if (!w) return; if (w[0] === 'bg') { try { await P.BackgroundGeolocation.removeWatcher({ id: w[1] }); } catch (e) {} } else navigator.geolocation.clearWatch(w[1]); }
   async function init(cb) {
     onAlert = cb.alert;
     if (!isApp) return;
+    if (P.RideGps) try { await P.RideGps.stop(); await P.RideGps.addListener('loc', l => onLoc && onLoc(l.latitude, l.longitude, l.accuracy)); await P.RideGps.addListener('lost', () => onLost && onLost()); await P.RideGps.addListener('end', () => { onLoc = onLost = null; cb.end && cb.end(); }); } catch (e) {} // 画面が作り直されたとき、前の見はりを 止めてから始める
     if (P.LocalNotifications) {
       try { await P.LocalNotifications.createChannel({ id: 'bus', name: 'バスのお知らせ', importance: 5, vibration: true, sound: 'aizu.wav' }); } catch (e) {}
       try { await P.LocalNotifications.addListener('localNotificationReceived', n => { if (n.id >= NEXT) return; rung = n.id; if (shake) buzz(); onAlert(n.title, n.body); }); } catch (e) {}
@@ -190,5 +197,5 @@ const Native = (() => {
   }
   const apple = /iPad|iPhone|Mac/.test(navigator.userAgent);
   const mapUrl = (lat, lon, name) => apple ? `https://maps.apple.com/?ll=${lat},${lon}&q=${encodeURIComponent(name)}` : `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
-  return { quiet, still, sample, setShake, canBuzz, buzz, isApp, isSite, awake, canSave, print, wake, init, askNotify, notifyAt, cancel, here, track, untrack, mapUrl, alertNow, canSpeak, hasVoice, speak, hush, canHear, touchApple, canTry, hearsWell, hear, unhear, tipPrices, tip };
+  return { quiet, still, sample, setShake, canBuzz, buzz, isApp, isSite, awake, canSave, print, wake, init, askNotify, notifyAt, cancel, here, track, untrack, until, mapUrl, alertNow, canSpeak, hasVoice, speak, hush, canHear, touchApple, canTry, hearsWell, hear, unhear, tipPrices, tip };
 })();
