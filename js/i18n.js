@@ -59,6 +59,9 @@ const TABLE = `
 %1が 近づいたら 知らせます|We will alert you near %1|%1에 가까워지면 알려 드립니다|快到%1时会提醒您|快到%1時會提醒您
 降りる合図は オンです|Get-off alert is on|하차 알림이 켜져 있습니다|下车提醒已开启|下車提醒已開啟
 オフ|Turn off|끄기|关闭|關閉
+バイブで ふるえないとき|If it does not vibrate|진동이 울리지 않을 때|不振动时|不震動時
+iPhoneの「設定」で、「サウンドと触覚」を ひらいてください。|On your iPhone, open Settings, then Sounds & Haptics.|iPhone의 ‘설정’에서 ‘사운드 및 햅틱’을 여세요.|请在 iPhone 的“设置”中打开“声音与触感”。|請在 iPhone 的「設定」中打開「聲音與觸覺回饋」。
+「触覚」を「常に再生」にして、「システムの触覚」を オンにすると、ふるえます。|Set Haptics to Always Play and turn on System Haptics.|‘햅틱’을 ‘항상 재생’으로 하고 ‘시스템 햅틱’을 켜면 진동합니다.|将“触感”设为“始终播放”，并打开“系统触感反馈”，就会振动。|將「觸覺回饋」設為「永遠播放」，並開啟「系統觸覺回饋」，就會震動。
 バイブ：オン|Vibration: on|진동: 켬|振动：开|震動：開
 バイブ：オフ|Vibration: off|진동: 끔|振动：关|震動：關
 音を ためす|Try the sound|소리 들어 보기|试听声音|試聽聲音

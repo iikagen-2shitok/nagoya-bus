@@ -1,7 +1,7 @@
 // 公開の前に決めるもの。からの項目は、画面に出ない（押しても動かないボタンを作らないため）
 'use strict';
 const CONFIG = {
-  build: '4e7875b83f99', // 版の印。scripts/build_sw.js が入れる
+  build: '75778a0aee4d', // 版の印。scripts/build_sw.js が入れる
   nowBus: 'https://www.kotsu.city.nagoya.jp/rp/bus/stand_access.html?name=', // 交通局の「市バス接近情報」。うしろに バス停の名前を付けると、そのバス停のページがひらく。「近くの」「いつもの」「お気に入り」の一覧の横にだけ出す
   nowTo: '&toname=', // うしろに 行き先のバス停の名前を付けると、そこへ行くバスだけになる
   nowAt: '#acsSummaryTime', // 交通局のページの「何時現在・どこまで来ているか」の所から ひらく。目印が なくなっても、ページの上が ひらくだけ
