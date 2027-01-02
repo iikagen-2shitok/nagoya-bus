@@ -23,8 +23,8 @@ const Native = (() => {
   }
   // バイブ オン・オフ: オンなら、合図のあとに くり返し ふるえる（オフでも、iPhoneの設定で 通知そのものが1回ふるえることはある）
   let shake = true; const setShake = v => { shake = v; };
-  // iPad は ふるえる部品が ないので、ボタンを出さない
-  const canBuzz = () => !!(isApp ? P.Buzz && !/iPad/.test(navigator.userAgent) && !(/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) : navigator.vibrate && /Android/i.test(navigator.userAgent));
+  // iPad は ふるえる部品が ないので、ボタンを出さない（iPhone の名乗りにも「like Mac OS X」と入っているので、Macintosh で見分ける）
+  const canBuzz = () => !!(isApp ? P.Buzz && !/iPad/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) : navigator.vibrate && /Android/i.test(navigator.userAgent));
   function buzz() { // 3回 ふるえる
     if (!isApp) { try { navigator.vibrate([500, 300, 500, 300, 500]); } catch (e) {} return; }
     if (canBuzz()) try { P.Buzz.buzz().catch(() => {}); } catch (e) {}
