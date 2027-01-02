@@ -215,6 +215,8 @@ function detail(line, v) {
   ${v.dest == null ? poleMap(line.pole) : ''}
   <h2>${J('このバスが とまるバス{停|てい}')}</h2>${dest < 0 ? `<p class="sub">${J('{降|お}りるバス{停|てい}を {押|お}すと、{降|お}りる{合図|あいず}が {使|つか}えます。')}</p>` : ''}<ol class="stops">${li}</ol></section>`;
 }
+// 知らせるのは、自分が乗る 1本だけ。前に選んだ ほかのバスの お知らせは 取り消す（key のバスは のこす）
+function onlyBus(key) { alarms.filter(a => a.key !== key).forEach(a => Native.cancel(a.id)); alarms = alarms.filter(a => a.key === key); store.set('alarms', alarms); }
 const alarmKey = d => [C.ymd(now()), d.pat, d.pos, d.t].join('.');
 const findLine = (id, key) => C.lines(id).find(l => l.key === key);
 
@@ -586,7 +588,7 @@ const act = {
     Native.wake(); const d = pickDep(e.v), v = cur(); if (!d) return render();
     if (!await Native.askNotify()) return showAlert('お{知|し}らせが {使|つか}えません', 'スマホの{設定|せってい}で、このアプリの {通知|つうち}を オンにしてください。');
     const a = { id: Math.floor(Math.random() * 1e6) + 10, key: alarmKey(d), time: absTime(d.t - 5), end: absTime(d.t), stop: D.stops[v.id][0], t: C.hhmm(d.t) };
-    alarms.push(a); store.set('alarms', alarms); armAlarm(a, `${D.routes[d.route][0]}　${D.heads[d.head][0]}`).then(ok => { if (!ok) showAlert('お{知|し}らせが {使|つか}えません', J('お{知|し}らせを {予約|よやく}できませんでした。{画面|がめん}を ひらいたままに してください。')); }); render();
+    onlyBus(); alarms.push(a); store.set('alarms', alarms); armAlarm(a, `${D.routes[d.route][0]}　${D.heads[d.head][0]}`).then(ok => { if (!ok) showAlert('お{知|し}らせが {使|つか}えません', J('お{知|し}らせを {予約|よやく}できませんでした。{画面|がめん}を ひらいたままに してください。')); }); render();
   },
   unalarm(e) { Native.cancel(+e.v); alarms = alarms.filter(a => a.id !== +e.v); store.set('alarms', alarms); render(); },
   async ride(e) {
@@ -594,7 +596,7 @@ const act = {
     if (!await Native.askNotify()) return showAlert('お{知|し}らせが {使|つか}えません', 'スマホの{設定|せってい}で、このアプリの {通知|つうち}を オンにしてください。');
     if (ride) await stopRide();
     const c = C.calls(d), dest = c.findIndex((x, i) => i && x.stop === v.dest);
-    ride = { key: alarmKey(d) + v.dest, stop: v.dest, r: C.newRide(c.map(x => [D.poles[x.pole][2], D.poles[x.pole][3], absTime(x.t)]), dest) };
+    onlyBus(alarmKey(d)); ride = { key: alarmKey(d) + v.dest, stop: v.dest, r: C.newRide(c.map(x => [D.poles[x.pole][2], D.poles[x.pole][3], absTime(x.t)]), dest) };
     saveRide(); startRide(); render();
   },
   async shake() { // バイブ オン・オフ。オンにすると、どんな ふるえかが その場で分かる。もう予約してある合図も 直す
@@ -690,7 +692,7 @@ function mixed() {
     else if (ride && t === ride.soft) { ride.softDone = true; saveRide(); showAlert('そろそろ\n{降|お}ります', `${stopN(ride.stop)}<br><small>${J('{時刻表|じこくひょう}の {時間|じかん}で {知|し}らせています。バスが おくれていると、まだ {先|さき}です。{外|そと}や バスの {放送|ほうそう}で たしかめてください。')}</small>`, '', 'c-point', true); }
     else { const a = alarms.find(x => body.startsWith(x.stop)); if (a) showAlert('まもなく\nバスが{来|き}ます', stopN(byName(a.stop)) + '　' + esc(a.t), '', 'c-driver', true); }
   } });
-  alarms = alarms.filter(a => a.time > Date.now()); alarms.forEach(a => armAlarm(a));
+  alarms = alarms.filter(a => a.time > Date.now()); if (alarms.length > 1) onlyBus(alarms[alarms.length - 1].key); alarms.forEach(a => armAlarm(a)); // 前の版で ためていた人の分も 1本に
   const r = store.get('ride', null);
   if (r && !r.done && byName(r.stop) >= 0 && r.r && r.r.dest > 0 && Array.isArray(r.r.pts) && Array.isArray(r.r.len) && r.r.pts[r.r.dest] && r.r.pts[r.r.dest][2] > Date.now() - 6e5) { ride = { ...r, stop: byName(r.stop) }; startRide(); } else store.set('ride', null);
   shown = C.hhmm(now().getHours() * 60 + now().getMinutes()); render(); if (store.get('gps') && favs.length > 1) locate(); setInterval(tick, 5000); document.addEventListener('visibilitychange', tick);

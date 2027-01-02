@@ -46,15 +46,17 @@ const Native = (() => {
   }
   // 通知は1回しか ふるえないので、あとから3回 つづけて出して 気づきやすくする（音の曲が とちゅうで切れないように、おわってから）
   // 番号は id に NEXT を足したもの。画面を開いている人が「わかった」を押したら、のこりは とめる
-  const NEXT = 1e7, ids = id => [0, 1, 2, 3].map(k => id + k * NEXT); let rung = 0;
+  const NEXT = 1e7, ids = id => [0, 1, 2, 3].map(k => id + k * NEXT); let rung = 0; const due = {};
   const notes = (id, at, title, body) => (shake ? [0, 7500, 10000, 12500] : [0]).map((ms, k) => ({ id: id + k * NEXT, title, body, sound: k ? 'muon.wav' : 'aizu.wav', channelId: 'bus', threadIdentifier: 'bus', schedule: { at: new Date(at + ms), allowWhileIdle: true } }));
   function still() {
     quiet(); const id = rung; rung = 0; if (!isApp || !P.LocalNotifications || !id) return;
     inLine(id, async () => { try { await P.LocalNotifications.cancel({ notifications: ids(id).slice(1).map(id => ({ id })) }); await P.LocalNotifications.removeAllDeliveredNotifications(); } catch (e) {} });
   }
+  // 画面を消している間に鳴って、すぐ アプリを開いた: もう気づいたので、のこりの ふるえを とめる
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; const t = Date.now(), id = Object.keys(due).find(k => t > due[k] && t < due[k] + 15000); if (id) { rung = +id; still(); } });
   // 決まった時刻に知らせる。スマホに予約できなかったら false（アプリを開いている間だけは、かわりに ここで鳴らす）
   async function notifyAt(id, time, title, body) {
-    clearTimeout(timers[id]); const me = gen[id] = (gen[id] || 0) + 1;
+    clearTimeout(timers[id]); const me = gen[id] = (gen[id] || 0) + 1; due[id] = time;
     const ring = () => { clearTimeout(timers[id]); const wait = Math.max(0, time - Date.now()); if (wait < 2 ** 31) timers[id] = setTimeout(() => alertNow(title, body), wait); };
     if (!isApp || !P.LocalNotifications) { ring(); return !isApp; }
     const ok = await inLine(id, async () => {
@@ -66,7 +68,7 @@ const Native = (() => {
     return ok;
   }
   async function cancel(id) {
-    clearTimeout(timers[id]); gen[id] = (gen[id] || 0) + 1;
+    clearTimeout(timers[id]); gen[id] = (gen[id] || 0) + 1; delete due[id];
     if (isApp && P.LocalNotifications) await inLine(id, async () => { try { await P.LocalNotifications.cancel({ notifications: ids(id).map(id => ({ id })) }); } catch (e) {} });
   }
 
