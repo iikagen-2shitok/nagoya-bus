@@ -61,7 +61,7 @@ button.on .tag2:not(.z){background:#fff;color:var(--main)}
 @media(prefers-reduced-motion:reduce){.lively,.lively .body{animation:none!important}}
 .wm{display:flex;gap:8px;align-items:stretch}.wm>button{flex:1;min-width:0;width:auto}.split ruby.k{white-space:nowrap}.wm .split ruby.k{white-space:normal}.us .split{flex-wrap:wrap;gap:2px 10px}.us .left{margin-left:auto}.map{flex:none;width:68px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;line-height:1.5;font-weight:700;text-align:center;text-decoration:none;color:inherit;background:#fff;border:2px solid #b5dfce;border-radius:18px}.map svg{width:30px;height:30px}.foot{margin-top:26px}.foot .body{margin-bottom:0}.rest{text-align:center}.rest .pic{width:110px}.rest p{margin:10px 0 0}#alert .pic{width:min(38vw,24vh,170px);flex:none}.win .seat img{height:97%;object-fit:contain;object-position:50% 100%}
 .wm>.shop{flex:1;min-width:0;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}.shop b{word-break:keep-all;overflow-wrap:anywhere}
-.cheer{margin-top:28px}.cheer button{width:100%;font-weight:700}
+
 .step{display:grid;grid-template-columns:72px 1fr 72px;gap:12px;align-items:center;margin:14px 0}.step button{min-height:72px;font-size:32px;text-align:center;padding:0}.step output{text-align:center;font-size:32px;font-weight:700}.own h2{margin-top:0}
 .nx{display:grid;gap:8px}.arr{font-size:24px;font-weight:700;color:var(--hot);line-height:1.5}.arr b{font-size:2em;line-height:1}.at{display:flex;gap:10px;align-items:center}
 .us{display:grid;gap:6px}.us .nm{font-size:24px}.us .time{font-size:30px}.us .left{color:var(--hot);font-size:24px;white-space:nowrap}.us .left.soft{white-space:normal;min-width:0;font-size:18px}.way1{min-width:0}.us .left b{font-size:1.7em;line-height:1;margin:0 3px}
@@ -134,3 +134,4 @@ h2.t{font-size:20px;margin:0}
 @media(max-width:300px){.topbar.three,.ends2,.with,.wm,.split,.way2,.onoff,.row,.slot{flex-wrap:wrap}.topbar .mic,.three .mic,.ends2 button,.ends2 [data-a=top],.map{flex:1 1 100%;width:100%}#app *{white-space:normal!important}.split>*,.slot .open,.slot.empty .split>span:first-child{min-width:0;max-width:100%}.card{padding-left:12px;padding-right:12px}button,a,p,h1,h2,h3{overflow-wrap:anywhere}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .polemap,.bell{display:block;width:100%;text-align:center;margin:12px 0}.bell.hot small{color:#fff}.tries{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.try{width:auto;min-height:44px;margin:0;padding:4px 12px;white-space:nowrap;font-size:16px;text-align:center;border-radius:22px}[data-a=redoline]{margin-top:10px}
+.none+.go{margin-top:14px}

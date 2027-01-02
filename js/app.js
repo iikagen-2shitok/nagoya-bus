@@ -54,9 +54,9 @@ const noBus = () => none('きょうは、このあとのバスはありません
 const btn = (act, html, cls = '', extra = '') => `<button type="button" class="${cls}" data-a="${act}" ${extra}>${html.startsWith('<') && !html.startsWith('<ruby') ? html : `<span>${html}</span>`}</button>`;
 const pic = n => /^[bc]-/.test(n) ? `<img class="body ${n[0]}" src="img/${n}.webp" alt="">` : `<img class="pic" src="img/${n}.webp" alt="" width="200" height="200">`; // コアラの絵（かざりなので 読み上げない）。b- c- は全身
 const title = (t, img) => `<h1 tabindex="-1"${img ? ' class="with"' : ''}><span>${J(t)}</span>${img ? pic(img) : ''}</h1>`;
-const FOOT = { near: 'c-point', marks: 'b-happy', shops: 'b-wink' }; // この3つは、題の横ではなく、いちばん下に全身のコアラ
+const FOOT = { near: 'c-point', favs: 'c-greet', marks: 'b-happy', shops: 'b-wink', terminals: 'c-greet', about: 'c-driver' }; // 題の横は 小さな丸い窓。全身のコアラは いちばん下だけ
 const PICS = ['b-happy', 'b-surprise', 'b-think', 'b-wink', 'bow', 'c-driver', 'c-greet', 'c-point', 'cap', 'cry', 'drive', 'driver', 'greet', 'happy', 'point', 'sleep', 'surprise', 'think', 'wink'].map(n => { const i = new Image(); i.src = `img/${n}.webp`; return i; }); // 先に読みこんで、画面をかえたとき すぐ出す
-const none = (t, img) => `<div class="none rest">${pic(img)}<p>${J(t)}</p></div>`; // ないとき・まつとき
+const none = (t, img) => `<div class="none${img ? ' rest' : ''}">${img ? pic(img) : ''}<p>${J(t)}</p></div>`; // ないとき・まつとき
 const langBtn = () => btn('lang', J2(LANGS.find(l => l[0] === lang)[1].replace(/（.*/, '')), 'lang', 'aria-label="ことば / Language"');
 const J2 = s => s.replace(/\{([^|{}]+)\|([^{}]+)\}/g, (_, t, y) => rb(t, y));
 const back = () => `<div class="topbar">${btn('back', J('← もどる'), 'back')}</div>`;
@@ -240,14 +240,14 @@ const pages = {
   },
   near(v) {
     if (!place && !locating && !locFail) locate();
-    if (locating) return topBar('{近|ちか}くのバス{停|てい}', v) + none('{今|いま}いる{場所|ばしょ}を {調|しら}べています', 'cap');
-    let h = topBar('{近|ちか}くのバス{停|てい}', v) + btn('search', icon('search') + `<span>${J('{乗|の}る{場所|ばしょ}と {降|お}りる{場所|ばしょ}で {検索|けんさく}')}</span>`, 'go ear find');
-    if (!place) return h + none('{今|いま}いる{場所|ばしょ}が {分|わ}かりませんでした。{近|ちか}くのバス{停|てい}を {選|えら}んでください。', 'b-surprise') + chooser();
+    if (locating) return topBar('{近|ちか}くのバス{停|てい}', v, 'point') + none('{今|いま}いる{場所|ばしょ}を {調|しら}べています');
+    let h = topBar('{近|ちか}くのバス{停|てい}', v, 'point') + btn('search', icon('search') + `<span>${J('{乗|の}る{場所|ばしょ}と {降|お}りる{場所|ばしょ}で {検索|けんさく}')}</span>`, 'go ear find');
+    if (!place) return h + none('{今|いま}いる{場所|ばしょ}が {分|わ}かりませんでした。{近|ちか}くのバス{停|てい}を {選|えら}んでください。') + chooser();
     const l = C.near(place.lat, place.lon);
     h += `<p>${place.stop != null ? F('%1 から', `<b>${stopN(place.stop)}</b>`) : J('{今|いま}いる{場所|ばしょ}から')} ${J('1km{以内|いない}・{近|ちか}い{順|じゅん}')}</p>`;
     const nb = x => withMap(x.stop, stopBtn('stop', x.stop, `${favs.includes(x.stop) || marks.includes(x.stop) ? '★ ' : ''}<span class="sub">${J('{歩|ある}いて')}</span> ${C.walk(x.d)}${J('{分|ふん}')}`)), fl = l.slice(TOP).filter(x => favs.includes(x.stop) || marks.includes(x.stop));
     if (l.length) h += `<p><b>${J('{乗|の}るバス{停|てい}を {押|お}してください。')}</b></p>` + (fl.length ? `<h2 style="margin-top:12px">★ ${J('いつものバス{停|てい}・お{気|き}に{入|い}り')}</h2><div class="list">${fl.map(nb).join('')}</div>` : '');
-    h += l.length ? `<div class="list">${l.slice(0, TOP).map(nb).join('')}</div>` : none('1km{以内|いない}に {市|し}バスのバス{停|てい}は ありません。', 'b-surprise');
+    h += l.length ? `<div class="list">${l.slice(0, TOP).map(nb).join('')}</div>` : none('1km{以内|いない}に {市|し}バスのバス{停|てい}は ありません。');
     return h + `<h2>${J('ちがう{場所|ばしょ}で {調|しら}べる')}</h2>${chooser()}`;
   },
   search(v) { // 乗る場所 → 降りる場所。両方きまったら、その2つを通るバスの画面へ（v.id = 乗る場所）
@@ -297,13 +297,13 @@ const pages = {
     <div class="list">${btn('allbus', J('ぜんぶの バス'), l.length ? '' : 'on', `data-v="${v.id}" aria-pressed="${!l.length}"`)}${a.map(x => { const k = lineKey(x.route, x.head), o = l.includes(k); return btn('line1', `<span class="split">${bound(x.route, headN(x.head))}<b aria-hidden="true">${o ? '✓' : ''}</b></span>`, o ? 'on' : '', `data-v="${v.id}" data-k="${esc(k)}" aria-pressed="${o}"`); }).join('')}</div><div class="done">${btn('back', J('できた'), 'go')}</div>`;
   },
   marks(v) { // お気に入り: 名前と、次の1本
-    const h = topBar('お{気|き}に{入|い}りの バス{停|てい}', v);
-    if (!marks.length) return h + `${none('まだ ありません。10こまで {入|い}れられます。', 'b-happy')}${btn('pickmark', J('バス{停|てい}を {決|き}める'), 'go')}`;
+    const h = topBar('お{気|き}に{入|い}りの バス{停|てい}', v, 'happy');
+    if (!marks.length) return h + `${none('まだ ありません。10こまで {入|い}れられます。')}${btn('pickmark', J('バス{停|てい}を {決|き}める'), 'go')}`;
     return h + `<div class="list">${marks.map(i => { const d = C.departures(i, now())[0]; return withMap(i, btn('stop', `<span class="split"><span>★ ${stopN(i)}</span><span>${d ? `<span class="time">${C.hhmm(d.t)}</span><br><span class="sub">${ato(mins(d))}</span>` : `<span class="sub">${J('{今日|きょう}は {終|お}わり')}</span>`}</span></span>`, '', `data-v="${i}"`)); }).join('')}</div><p class="sub">${J('{時刻表|じこくひょう}の {時間|じかん}です。おくれることが あります。')}</p><div style="height:14px"></div>${btn('pickmark', J('お{気|き}に{入|い}りを ふやす・{外|はず}す'), 'go')}`;
   },
   favs(v) { // 3つのバス停の一覧: 名前・次の時刻・あと何分。押すとくわしい画面
     const h = topBar('いつものバス{停|てい}', v, 'cap');
-    if (!favs.length) return h + `${none('まだ ありません。バス{停|てい}を {決|き}めると、ここに {次|つぎ}のバスが {出|で}ます。', 'b-wink')}${btn('pickfav', J('バス{停|てい}を {決|き}める'), 'go')}`;
+    if (!favs.length) return h + `${none('まだ ありません。バス{停|てい}を {決|き}めると、ここに {次|つぎ}のバスが {出|で}ます。')}${btn('pickfav', J('バス{停|てい}を {決|き}める'), 'go')}`;
     return h + `<div class="list">${favOrder().map(ways).join('')}</div><p class="sub">${J('{時刻表|じこくひょう}の {時間|じかん}です。おくれることが あります。')}</p>${btn('pickfav', J('いつものバス{停|てい}を {変|か}える'))}`;
   },
   usual(v) { // ひとつのバス停の「まもなく・次・その次」
@@ -326,11 +326,11 @@ const pages = {
   },
   shops(v) {
     const names = ['コンビニ', 'スーパー', 'カフェ', 'ファストフード', 'ファミレス', 'ドラッグストア'], sets = [[0, 1], [2, 3, 4], [5]]; v.k = v.k || 0; // ボタンは コンビニ・カフェ・ドラッグストアの3つだけ（作り手の希望）。スーパーや ファミレスは 中の見出しで分ける
-    if (!shops) return back() + title('まわりのお{店|みせ}') + none('お{店|みせ}のデータを よみこめませんでした。', 'cry') + btn('retry', J('もういちど ためす'));
+    if (!shops) return back() + title('まわりのお{店|みせ}', 'wink') + none('お{店|みせ}のデータを よみこめませんでした。', 'cry') + btn('retry', J('もういちど ためす'));
     if (!place && !locating && !locFail) locate();
-    let h = back() + title('まわりのお{店|みせ}');
-    if (locating) return h + none('{今|いま}いる{場所|ばしょ}を {調|しら}べています', 'cap');
-    if (!place) return h + none('{今|いま}いる{場所|ばしょ}が {分|わ}かりませんでした。{近|ちか}くのバス{停|てい}を {選|えら}んでください。', 'b-surprise') + chooser();
+    let h = back() + title('まわりのお{店|みせ}', 'wink');
+    if (locating) return h + none('{今|いま}いる{場所|ばしょ}を {調|しら}べています');
+    if (!place) return h + none('{今|いま}いる{場所|ばしょ}が {分|わ}かりませんでした。{近|ちか}くのバス{停|てい}を {選|えら}んでください。') + chooser();
     h += `<p>${place.stop != null ? F('%1 から', `<b>${stopN(place.stop)}</b>`) : J('{今|いま}いる{場所|ばしょ}から')} ${J('1km{以内|いない}・{近|ちか}い{順|じゅん}')}</p><div class="row">${sets.map((g, i) => btn('kind', `<span>${J(names[g[0]])}</span>`, i === v.k ? 'on' : '', `data-v="${i}" aria-pressed="${i === v.k}"`)).join('')}</div>`;
     for (const k of sets[v.k]) {
     const n = sets[v.k].length > 1 ? 3 : TOP; if (n === 3) h += `<h2>${J(names[k])}</h2>`; // 見出しが2つ以上なら 3こずつ
@@ -353,7 +353,7 @@ const pages = {
   },
   terminals() {
     const b = (k, t, sub) => btn('terminal', `<span><b>${J(t)}</b><br><span class="sub">${J(sub)}</span></span>`, 'big', `data-v="${k}"`);
-    return back() + title('バスターミナル') + pic('c-greet') + `<div class="list">${b('nagoya', '{名古屋駅|なごやえき}', 'JRゲートタワー 1{階|かい}')}${b('sakae', '{栄|さかえ}', 'オアシス21')}</div>`;
+    return back() + title('バスターミナル', 'greet') + `<div class="list">${b('nagoya', '{名古屋駅|なごやえき}', 'JRゲートタワー 1{階|かい}')}${b('sakae', '{栄|さかえ}', 'オアシス21')}</div>`;
   },
   // 出入り口は、名古屋市交通局の音声読み上げ用の案内（名古屋駅バスターミナル・栄駅バスターミナル）で確かめたもの
   terminal(v) {
@@ -386,7 +386,7 @@ const pages = {
   },
   langs() { return back() + title('ことば', 'happy') + `<div class="list">${LANGS.map(([k, n, h]) => btn('setlang', `<span lang="${h}">${J2(n)}</span>`, k === lang ? 'on big' : 'big', `data-v="${k}" aria-pressed="${k === lang}"`)).join('')}</div>`; },
   about() {
-    return back() + title('このアプリについて') + pic('c-driver') + `<section class="card"><h2 class="t">${J('{非公式|ひこうしき}アプリです')}</h2><p>${J('「なごやバスなび」は、{個人|こじん}が {作|つく}った アプリです。{名古屋市|なごやし}{交通局|こうつうきょく}とは {関係|かんけい}ありません。')}</p><p>${J('{作|つく}った{人|ひと}')}：${isJa() ? J2('イイ{加減|かげん}にしとK') : '<span lang="ja">イイ加減にしとK</span>'}</p><p>${J('{運転手|うんてんしゅ}の コアラ：はち{太|た}')}</p></section>
+    return back() + title('このアプリについて', 'driver') + `<section class="card"><h2 class="t">${J('{非公式|ひこうしき}アプリです')}</h2><p>${J('「なごやバスなび」は、{個人|こじん}が {作|つく}った アプリです。{名古屋市|なごやし}{交通局|こうつうきょく}とは {関係|かんけい}ありません。')}</p><p>${J('{作|つく}った{人|ひと}')}：${isJa() ? J2('イイ{加減|かげん}にしとK') : '<span lang="ja">イイ加減にしとK</span>'}</p><p>${J('{運転手|うんてんしゅ}の コアラ：はち{太|た}')}</p></section>
     ${Native.isApp && Native.canBuzz() ? `<section class="card" id="nobuzz"><h2 class="t">${J('バイブで ふるえないとき')}</h2><p>${J('iPhoneの「{設定|せってい}」で、「サウンドと{触覚|しょっかく}」を ひらいてください。')}</p><p>${J('「{触覚|しょっかく}」を「{常|つね}に{再生|さいせい}」にして、「システムの{触覚|しょっかく}」を オンにすると、ふるえます。')}</p></section>` : ''}
     <section class="card"><h2 class="t">${J('データの{出|で}どころ')}</h2><p>${J('{時刻表|じこくひょう}・バス{停|てい}：{名古屋市|なごやし}「{市|し}バスGTFS-JPデータ」（2026{年|ねん}3{月|がつ}28{日|にち}{改正|かいせい}）を {使|つか}いやすい{形|かたち}に {直|なお}しました。')}<br><a target="_blank" rel="noopener" href="https://data.bodik.jp/dataset/231002_7109030000_bus-gtfs-jp">${J('データのページ')}</a>　<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a></p><p>${J('お{店|みせ}')}：© Overture Maps Foundation<br><a target="_blank" rel="noopener" href="https://docs.overturemaps.org/attribution/">overturemaps.org</a></p><p>${J('{天気|てんき}：{気象庁|きしょうちょう}の {予報|よほう}を {短|みじか}く {直|なお}しました。')}<br><a target="_blank" rel="noopener" href="https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=230000">${J('{気象庁|きしょうちょう}の {天気|てんき}{予報|よほう}')}</a></p><p>${J('{文字|もじ}')}：Zen Maru Gothic（SIL Open Font License 1.1）</p><p>${J('{漢字|かんじ}の{読|よ}み')}：Unicode Han Database © Unicode, Inc.<br><a target="_blank" rel="noopener" href="https://www.unicode.org/license.txt">Unicode License v3</a></p></section>
     ${btn('privacy', J('プライバシーポリシー'))}${CONFIG.contactEmail ? `<section class="card"><h2 class="t">${J('お{問|と}い{合|あ}わせ')}</h2><p><a href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a></p></section>` : ''}`;
@@ -425,7 +425,7 @@ function save(id) {
 }
 
 // ---- 動き ----
-const NOCHEER = ['tips', 'langs', 'time', 'paper', 'routes', 'group', 'route']; // 「応援」ボタンを出さない画面（時刻表・路線など）
+// 「応援」のボタンは出さない（押しつけに見えないように）。コアラを押すと 応援の画面が ひらく
 let lastHtml = '';
 // quiet = 時間がたったときの書き直し。中身が同じなら さわらない（読み上げの とちゅうで 場所が消えないように）
 // コアラの絵は、押すと 応援の画面へ（応援の画面と、バスの合図の中では ただの絵）
@@ -434,7 +434,7 @@ function render(focus, quiet) {
   const v = cur(); document.body.classList.toggle('nofuri', !furi); document.documentElement.lang = LANGS.find(l => l[0] === lang)[2];
   const f = document.activeElement, id = f && f.id, val = id && f.value, sel = id && f.selectionStart;
   const at = f && app.contains(f) && !id ? { h: f.tagName === 'H1', ...f.dataset } : null; // いま読んでいる所
-  const page = (TIMED.includes(v.p) ? oldNote() : '') + (v.p === 'tips' ? pages.tips(v) : koala(pages[v.p](v))), html = page + (Native.isSite || NOCHEER.includes(v.p) ? '' : `<div class="cheer">${btn('tips', icon('heart') + `<span>${J('{作|つく}っている{人|ひと}を {応援|おうえん}')}</span>`, 'ear')}</div>`) + (v.p === 'home' ? '' : `<nav class="ends2">${btn('back', J('← もどる'))}${btn('top', icon('home') + `<span>${J('トップに もどる')}</span>`)}</nav>`) + (FOOT[v.p] && !page.includes('class="body') ? `<div class="foot">${koala(pic(FOOT[v.p]))}</div>` : '');
+  const page = (TIMED.includes(v.p) ? oldNote() : '') + (v.p === 'tips' ? pages.tips(v) : koala(pages[v.p](v))), html = page + (v.p === 'home' ? '' : `<nav class="ends2">${btn('back', J('← もどる'))}${btn('top', icon('home') + `<span>${J('トップに もどる')}</span>`)}</nav>`) + (FOOT[v.p] && !page.includes('class="body') ? `<div class="foot">${koala(pic(FOOT[v.p]))}</div>` : '');
   if (quiet && html === lastHtml) return bar();
   app.innerHTML = lastHtml = html;
   if (focus) { const h = app.querySelector('h1'); h && h.focus({ preventScroll: true }); }
